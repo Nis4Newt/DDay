@@ -5,6 +5,13 @@ plugins {
     alias(libs.plugins.androidMultiplatformLibrary)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
+}
+
+room {
+    // DB 구조(스키마) 변경 이력을 JSON으로 남기는 위치. 나중에 DB 마이그레이션에 쓰이므로 git에 포함한다.
+    schemaDirectory("$projectDir/schemas")
 }
 
 kotlin {
@@ -45,6 +52,10 @@ kotlin {
             implementation(libs.compose.uiToolingPreview)
             implementation(libs.androidx.lifecycle.viewmodelCompose)
             implementation(libs.androidx.lifecycle.runtimeCompose)
+            implementation(libs.kotlinx.datetime)
+            implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.androidx.room.runtime)
+            implementation(libs.androidx.sqlite.bundled)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
@@ -56,5 +67,7 @@ kotlin {
 }
 
 dependencies {
+    // Room 코드 생성기(KSP). 타깃별로 추가하며, 지금은 Android 타깃만 있다. iOS를 추가하면 kspIos* 도 같이 추가해야 한다.
+    add("kspAndroid", libs.androidx.room.compiler)
     androidRuntimeClasspath(libs.compose.uiTooling)
 }

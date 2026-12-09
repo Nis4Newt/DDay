@@ -10,6 +10,10 @@ A simple local D-Day (countdown/count-up) app. The KMP project is scaffolded (st
 - Stack: Kotlin Multiplatform (KMP), developed in Android Studio.
 - Fully local: no server, no backend, no network. All data stays on device.
 
+## Working with the user
+
+The user is not experienced with Android development. They want me to decide the implementation structure myself, and to explain the relevant Android/KMP concepts briefly when I work on them (Room, ViewModel, navigation, etc.). Feature requirements live in `README.md`.
+
 ## Build & test
 
 Run from the repo root with the PowerShell tool. **Unverified**: these task names are inferred from the Gradle config and have not been run yet. Fix them here once confirmed.
@@ -30,8 +34,14 @@ The build requires JDK 21 (`gradle/gradle-daemon-jvm.properties`). Running Gradl
 - Only an Android target exists in `:shared`. Do not add iOS targets until the user decides.
 - Versions live in `gradle/libs.versions.toml` (AGP 9, Kotlin 2.5, Compose Multiplatform 1.13, minSdk 24, compileSdk/targetSdk 37).
 - Template leftovers to remove when real features start: `Greeting.kt`, `GreetingUtil.kt`, the "Click me!" UI in `App.kt`, and `composeResources/drawable/compose-multiplatform.xml`.
-- Local storage: Room (KMP-supported version) is the chosen approach. Not yet added to the build; it needs KSP and a bundled SQLite driver. Keep entities/DAOs in `shared/commonMain` so iOS can reuse them.
-- Not decided yet: date library (kotlinx-datetime is the candidate). Record the decision here when made.
+- Local storage: Room (KMP-supported version). Keep entities/DAOs in `shared/commonMain` so iOS can reuse them.
+- Lunar calendar: no external library. Use a `LunarConverter` interface via `expect`/`actual`; Android actual uses `android.icu.util.ChineseCalendar` (supports leap months, API 24+). Known caveat: it follows the Chinese calendar, which rarely differs by a day from the Korean lunar calendar. iOS would use `NSCalendar` (chinese) later.
+- Rules: D-N for future, D+N for past; an event counts as completed once its date has passed, and the removal delay is counted from then. Repeat intervals: weekly/monthly/yearly.
+- Lunar repeat rules: if the leap month does not exist in a year, use the normal month; if day 30 does not exist, use day 29. Lunar weekly repeat is treated as a plain 7-day solar interval.
+- Date library: kotlinx-datetime. Pass "today" into domain functions instead of reading the clock inside them.
+- Domain code lives in `shared/commonMain/.../domain` (`Models.kt`, `DDayCalculator.kt`, `LunarConverter.kt` interface). The Android implementation is `AndroidLunarConverter` in `androidMain`.
+- Storage (`shared/.../data`): Room 2.8.5 + `BundledSQLiteDriver`, KSP 2.3.15. `EventEntity`/`EventDao`/`AppDatabase` in commonMain, `createAppDatabase(context)` in androidMain, `EventRepository` maps entity <-> `DDayEvent`. Room schema JSON goes to `shared/schemas` (commit it). With iOS later, add the matching `kspIos*` configurations.
+- Status: domain and data layers build in Android Studio (Room schema JSON was generated and the app launches). Unit tests and `AndroidLunarConverter` on a real device have not been confirmed yet. Next: screens (list, add/edit dialog) and wiring the DB in `MainActivity`.
 
 ## Repository
 
