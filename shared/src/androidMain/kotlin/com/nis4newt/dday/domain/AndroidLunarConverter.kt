@@ -12,11 +12,21 @@ class AndroidLunarConverter : LunarConverter {
 
     private fun newCalendar() = ChineseCalendar(KST)
 
+    /**
+     * ICU 중국력의 EXTENDED_YEAR와 양력 연도의 차이. ICU(Android) 버전마다 기준이 달라서
+     * 고정값을 쓰지 않고, 음력 연도가 확실한 날짜(2025-07-01 = 음력 2025년)로 계산한다.
+     */
+    private val extendedYearOffset: Int by lazy {
+        val cal = newCalendar()
+        cal.timeInMillis = noonKstMillis(LocalDate(2025, 7, 1))
+        cal.get(ChineseCalendar.EXTENDED_YEAR) - 2025
+    }
+
     override fun toLunar(date: LocalDate): LunarDate {
         val cal = newCalendar()
         cal.timeInMillis = noonKstMillis(date)
         return LunarDate(
-            year = cal.get(ChineseCalendar.EXTENDED_YEAR) - EXTENDED_YEAR_OFFSET,
+            year = cal.get(ChineseCalendar.EXTENDED_YEAR) - extendedYearOffset,
             month = cal.get(ChineseCalendar.MONTH) + 1,
             day = cal.get(ChineseCalendar.DAY_OF_MONTH),
             isLeapMonth = cal.get(ChineseCalendar.IS_LEAP_MONTH) == 1,
@@ -26,7 +36,7 @@ class AndroidLunarConverter : LunarConverter {
     override fun toSolar(lunar: LunarDate): LocalDate? {
         val cal = newCalendar()
         cal.clear()
-        cal.set(ChineseCalendar.EXTENDED_YEAR, lunar.year + EXTENDED_YEAR_OFFSET)
+        cal.set(ChineseCalendar.EXTENDED_YEAR, lunar.year + extendedYearOffset)
         cal.set(ChineseCalendar.MONTH, lunar.month - 1)
         cal.set(ChineseCalendar.IS_LEAP_MONTH, if (lunar.isLeapMonth) 1 else 0)
         cal.set(ChineseCalendar.DAY_OF_MONTH, lunar.day)
@@ -44,8 +54,5 @@ class AndroidLunarConverter : LunarConverter {
         const val KST_OFFSET_MS = 9 * 60 * 60 * 1000L
         const val HOUR_MS = 60 * 60 * 1000L
         const val DAY_MS = 24 * HOUR_MS
-
-        /** ICU 중국력의 EXTENDED_YEAR는 양력 연도보다 2637 크다. */
-        const val EXTENDED_YEAR_OFFSET = 2637
     }
 }
