@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 기본 정보(2×4, 세로로 긴 목록). 내용은 2×2 위젯과 같고 기본 크기만 다르다.
+     크기 dp = 70 × 칸 수 - 30 (2칸 = 110dp, 4칸 = 250dp) -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="250dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="4"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:updatePeriodMillis="0"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/glance_default_loading_layout" />

@@ -14,6 +14,9 @@ dependencies {
     implementation(project(":shared"))
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.glance.appwidget) // 홈 화면 위젯
+    implementation(libs.kotlinx.datetime)
+    implementation(libs.kotlinx.coroutines.android)
 
     implementation(libs.compose.uiToolingPreview)
     debugImplementation(libs.compose.uiTooling)
@@ -31,8 +34,8 @@ android {
         applicationId = "com.nis4newt.dday"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 5
+        versionName = "1.0.4"
     }
     packaging {
         resources {

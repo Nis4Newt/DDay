@@ -35,6 +35,30 @@ data class EventRow(val event: DDayEvent, val date: LocalDate, val days: Int, va
     val key: String get() = "${event.id}:${date.toEpochDays()}"
 }
 
+/**
+ * 일정들을 날짜순 목록 줄로 펼친다. 앱 목록 화면과 홈 화면 위젯이 함께 쓴다.
+ * [events]에는 제거 대상이 아닌 일정만 넘긴다.
+ */
+fun buildEventRows(events: List<DDayEvent>, today: LocalDate, calculator: DDayCalculator): List<EventRow> {
+    val from = today.minus(1, DateTimeUnit.YEAR)
+    return events
+        .flatMap { e ->
+            // 시작일이 먼 미래인 반복 일정도 사라지지 않도록, 끝은 시작일 기준으로도 늘린다.
+            val to = maxOf(today, e.baseDate).plus(DDayCalculator.UPCOMING_YEARS, DateTimeUnit.YEAR)
+            calculator.displayDates(e, today, from, to).map { date ->
+                EventRow(e, date, DDayCalculator.daysBetween(today, date), actualLunarIfDifferent(e, date, calculator))
+            }
+        }
+        .sortedWith(compareBy({ it.date }, { it.event.id }))
+}
+
+private fun actualLunarIfDifferent(e: DDayEvent, date: LocalDate, calculator: DDayCalculator): LunarDate? {
+    val r = e.repeat
+    if (r.type != RepeatType.LUNAR_YEARLY) return null
+    val actual = calculator.lunarOf(date)
+    return if (actual.month == r.month && actual.day == r.day && actual.isLeapMonth == r.isLeapMonth) null else actual
+}
+
 data class ListState(
     val loaded: Boolean = false,
     val today: LocalDate,
@@ -73,25 +97,9 @@ class EventListViewModel(
         // 제거 시점이 지난 일정은 DB에서 지운다. 지우면 목록이 자동으로 다시 흘러온다.
         expired.forEach { delete(it.id) }
 
-        val from = today.minus(1, DateTimeUnit.YEAR)
-        val rows = alive
-            .flatMap { e ->
-                // 시작일이 먼 미래인 반복 일정도 사라지지 않도록, 끝은 시작일 기준으로도 늘린다.
-                val to = maxOf(today, e.baseDate).plus(DDayCalculator.UPCOMING_YEARS, DateTimeUnit.YEAR)
-                calculator.displayDates(e, today, from, to).map { date ->
-                    EventRow(e, date, DDayCalculator.daysBetween(today, date), actualLunarIfDifferent(e, date))
-                }
-            }
-            .sortedWith(compareBy({ it.date }, { it.event.id }))
+        val rows = buildEventRows(alive, today, calculator)
         val focus = rows.indexOfFirst { it.days >= 0 }.let { if (it >= 0) it else rows.lastIndex.coerceAtLeast(0) }
         return ListState(loaded = true, today = today, rows = rows, initialFocusIndex = focus)
-    }
-
-    private fun actualLunarIfDifferent(e: DDayEvent, date: LocalDate): LunarDate? {
-        val r = e.repeat
-        if (r.type != RepeatType.LUNAR_YEARLY) return null
-        val actual = calculator.lunarOf(date)
-        return if (actual.month == r.month && actual.day == r.day && actual.isLeapMonth == r.isLeapMonth) null else actual
     }
 
     /** 오늘 날짜를 내보내고, 다음 자정이 지나면 새 날짜를 다시 내보낸다. */

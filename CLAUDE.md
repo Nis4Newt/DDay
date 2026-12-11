@@ -28,7 +28,8 @@ The build requires JDK 21 (`gradle/gradle-daemon-jvm.properties`). Running Gradl
 ## Architecture
 
 - Modules: `:androidApp` (thin Android shell) and `:shared` (KMP library). Package `com.nis4newt.dday`.
-- `:androidApp` holds only `MainActivity`, which calls `App()`. No business logic here.
+- `:androidApp` holds `MainActivity` (calls `App()`) and the Android-only home-screen widget. No business logic here.
+- Widget (`androidApp/.../widget`, Jetpack Glance 1.1.1): `DDayWidget` shows upcoming rows (days >= 0, nearest first, built with the shared `buildEventRows`) in a scrollable list. Top/bottom edges are faded by fixed gradient overlays (`widget_fade_*` drawables, `widget_colors.xml` with a night variant), because a widget cannot know its scroll position. Redraw triggers: `MainActivity` calls `updateAll` when the DB flow changes, `WidgetMidnightAlarm` (inexact RTC alarm, rescheduled on every draw), and TIME_SET/TIMEZONE_CHANGED. Tapping opens the app. Two picker entries with the same content: 2×2 (`DDayWidgetReceiver`, `dday_widget_info.xml`) and 2×4 (`DDayWidgetTallReceiver`, `dday_widget_tall_info.xml`); both are resizable. Glance's resource-id `ColorProvider(@ColorRes)` is `@RestrictTo`, so widget colors use `androidx.glance.color.ColorProvider(day, night)` and must match `widget_colors.xml`.
 - `:shared/commonMain` holds the UI (Compose Multiplatform + Material3, entry point `App.kt`), domain and data logic. Keep it free of Android-only APIs so iOS can be added later.
 - Platform-specific code goes behind a common interface or `expect`/`actual`, with the Android side in `androidMain` (e.g. `LunarConverter` / `AndroidLunarConverter`).
 - Only an Android target exists in `:shared`. Do not add iOS targets until the user decides.

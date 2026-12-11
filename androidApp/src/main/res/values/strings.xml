@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">DDay</string>
+    <string name="widget_name">D-Day 목록</string>
+    <string name="widget_description">다가오는 일정을 가까운 순서로 보여 줍니다</string>
 </resources>

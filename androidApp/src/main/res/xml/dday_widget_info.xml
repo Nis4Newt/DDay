@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 위젯 기본 정보(2×2): 크기, 크기 조절, 설명. updatePeriodMillis=0: 정기 갱신 대신 자정 알람과 앱의 갱신 요청을 쓴다.
+     크기 dp = 70 × 칸 수 - 30 (2칸 = 110dp) -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen"
+    android:updatePeriodMillis="0"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/glance_default_loading_layout" />
