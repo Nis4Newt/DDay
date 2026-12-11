@@ -14,12 +14,21 @@ data class EventEntity(
     val title: String,
     val memo: String,
     val calendarType: String,
+    /** 반복 없는 일정이면 그 날짜, 반복 일정이면 시작일(양력). */
     val baseEpochDay: Long,
+    // 반복 없는 음력 일정의 원래 음력 날짜
     val lunarYear: Int?,
     val lunarMonth: Int?,
     val lunarDay: Int?,
     val lunarIsLeap: Boolean,
     val removalPolicy: String,
-    val repeatInterval: String,
+    // 반복 규칙(RepeatRule)
+    val repeatType: String,
+    val repeatInterval: Int,
+    val repeatMonth: Int,
+    val repeatDay: Int,
+    val repeatNth: Int,
+    val repeatWeekday: Int,
+    val repeatIsLeap: Boolean,
     val repeatDisplay: String,
 )

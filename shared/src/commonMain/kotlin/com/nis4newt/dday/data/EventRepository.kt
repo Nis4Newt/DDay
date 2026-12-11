@@ -5,7 +5,8 @@ import com.nis4newt.dday.domain.DDayEvent
 import com.nis4newt.dday.domain.LunarDate
 import com.nis4newt.dday.domain.RemovalPolicy
 import com.nis4newt.dday.domain.RepeatDisplay
-import com.nis4newt.dday.domain.RepeatInterval
+import com.nis4newt.dday.domain.RepeatRule
+import com.nis4newt.dday.domain.RepeatType
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
@@ -35,7 +36,13 @@ internal fun DDayEvent.toEntity() = EventEntity(
     lunarDay = lunarDate?.day,
     lunarIsLeap = lunarDate?.isLeapMonth ?: false,
     removalPolicy = removalPolicy.name,
-    repeatInterval = repeatInterval.name,
+    repeatType = repeat.type.name,
+    repeatInterval = repeat.interval,
+    repeatMonth = repeat.month,
+    repeatDay = repeat.day,
+    repeatNth = repeat.nth,
+    repeatWeekday = repeat.weekday,
+    repeatIsLeap = repeat.isLeapMonth,
     repeatDisplay = repeatDisplay.name,
 )
 
@@ -51,7 +58,15 @@ internal fun EventEntity.toDomain(): DDayEvent {
         baseDate = LocalDate.fromEpochDays(baseEpochDay.toInt()),
         lunarDate = lunar,
         removalPolicy = RemovalPolicy.valueOf(removalPolicy),
-        repeatInterval = RepeatInterval.valueOf(repeatInterval),
+        repeat = RepeatRule(
+            type = RepeatType.valueOf(repeatType),
+            interval = repeatInterval,
+            month = repeatMonth,
+            day = repeatDay,
+            nth = repeatNth,
+            weekday = repeatWeekday,
+            isLeapMonth = repeatIsLeap,
+        ),
         repeatDisplay = RepeatDisplay.valueOf(repeatDisplay),
     )
 }

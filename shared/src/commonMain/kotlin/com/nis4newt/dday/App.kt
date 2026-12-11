@@ -25,7 +25,7 @@ private sealed interface DialogState {
 }
 
 @Composable
-fun App(repository: EventRepository, lunarConverter: LunarConverter) {
+fun App(repository: EventRepository, lunarConverter: LunarConverter, appVersion: String = "") {
     MaterialTheme {
         val viewModel = viewModel { EventListViewModel(repository, DDayCalculator(lunarConverter)) }
         val state by viewModel.state.collectAsStateWithLifecycle()
@@ -33,6 +33,7 @@ fun App(repository: EventRepository, lunarConverter: LunarConverter) {
 
         EventListScreen(
             state = state,
+            appVersion = appVersion,
             onAddClick = { dialog = DialogState.Add },
             onEditClick = { dialog = DialogState.Edit(it) },
             onDeleteClick = { viewModel.delete(it.id) },

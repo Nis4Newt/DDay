@@ -7,7 +7,7 @@ import androidx.room.RoomDatabaseConstructor
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 
-@Database(entities = [EventEntity::class], version = 1)
+@Database(entities = [EventEntity::class], version = 2)
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun eventDao(): EventDao
@@ -24,4 +24,7 @@ fun buildAppDatabase(builder: RoomDatabase.Builder<AppDatabase>): AppDatabase =
     builder
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
+        // 출시 전 개발 단계: DB 버전이 바뀌면 기존 데이터를 지우고 새로 만든다.
+        // 출시 후에는 사용자 데이터가 사라지므로, 이 줄을 빼고 Migration(데이터 이전 코드)을 작성해야 한다.
+        .fallbackToDestructiveMigration(dropAllTables = true)
         .build()

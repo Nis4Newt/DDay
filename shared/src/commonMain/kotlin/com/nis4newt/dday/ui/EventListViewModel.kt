@@ -5,21 +5,32 @@ import androidx.lifecycle.viewModelScope
 import com.nis4newt.dday.data.EventRepository
 import com.nis4newt.dday.domain.DDayCalculator
 import com.nis4newt.dday.domain.DDayEvent
+import com.nis4newt.dday.domain.LunarDate
+import com.nis4newt.dday.domain.RepeatType
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 
-/** 목록에 표시되는 한 줄. 반복 일정은 한 일정이 여러 줄이 될 수 있다. */
-data class EventRow(val event: DDayEvent, val date: LocalDate, val days: Int) {
+/**
+ * 목록에 표시되는 한 줄. 반복 일정은 한 일정이 여러 줄이 될 수 있다.
+ * [actualLunar]: 음력 매년 반복에서, 이 회차가 실제로 쓴 음력 날짜가 규칙과 다를 때(윤달 없음 → 평달, 30일 없음 → 29일)만 채운다.
+ */
+data class EventRow(val event: DDayEvent, val date: LocalDate, val days: Int, val actualLunar: LunarDate? = null) {
     /** 목록에서 줄을 구분하는 고유 키(같은 일정의 다른 회차도 구분된다). */
     val key: String get() = "${event.id}:${date.toEpochDays()}"
 }
@@ -40,9 +51,10 @@ class EventListViewModel(
     private val calculator: DDayCalculator,
 ) : ViewModel() {
 
-    val state: StateFlow<ListState> = repository.observeEvents()
-        .map { events -> buildState(events) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListState(today = today()))
+    // 저장된 일정이 바뀌거나 날짜가 바뀌면(자정) 목록을 다시 계산한다.
+    val state: StateFlow<ListState> = combine(repository.observeEvents(), todayFlow()) { events, today ->
+        buildState(events, today)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListState(today = today()))
 
     fun add(event: DDayEvent) {
         viewModelScope.launch { repository.add(event) }
@@ -56,24 +68,43 @@ class EventListViewModel(
         viewModelScope.launch { repository.delete(id) }
     }
 
-    private fun buildState(events: List<DDayEvent>): ListState {
-        val today = today()
+    private fun buildState(events: List<DDayEvent>, today: LocalDate): ListState {
         val (expired, alive) = events.partition { calculator.shouldRemove(it, today) }
         // 제거 시점이 지난 일정은 DB에서 지운다. 지우면 목록이 자동으로 다시 흘러온다.
         expired.forEach { delete(it.id) }
 
-        // 매번 표기 반복 일정은 끝이 없으므로 오늘 기준 앞 1년 ~ 뒤 2년만 펼친다.
         val from = today.minus(1, DateTimeUnit.YEAR)
         val rows = alive
             .flatMap { e ->
                 // 시작일이 먼 미래인 반복 일정도 사라지지 않도록, 끝은 시작일 기준으로도 늘린다.
-                val to = maxOf(today, e.baseDate).plus(2, DateTimeUnit.YEAR)
-                calculator.displayDates(e, today, from, to).map { EventRow(e, it, DDayCalculator.daysBetween(today, it)) }
+                val to = maxOf(today, e.baseDate).plus(DDayCalculator.UPCOMING_YEARS, DateTimeUnit.YEAR)
+                calculator.displayDates(e, today, from, to).map { date ->
+                    EventRow(e, date, DDayCalculator.daysBetween(today, date), actualLunarIfDifferent(e, date))
+                }
             }
             .sortedWith(compareBy({ it.date }, { it.event.id }))
         val focus = rows.indexOfFirst { it.days >= 0 }.let { if (it >= 0) it else rows.lastIndex.coerceAtLeast(0) }
         return ListState(loaded = true, today = today, rows = rows, initialFocusIndex = focus)
     }
+
+    private fun actualLunarIfDifferent(e: DDayEvent, date: LocalDate): LunarDate? {
+        val r = e.repeat
+        if (r.type != RepeatType.LUNAR_YEARLY) return null
+        val actual = calculator.lunarOf(date)
+        return if (actual.month == r.month && actual.day == r.day && actual.isLeapMonth == r.isLeapMonth) null else actual
+    }
+
+    /** 오늘 날짜를 내보내고, 다음 자정이 지나면 새 날짜를 다시 내보낸다. */
+    private fun todayFlow(): Flow<LocalDate> = flow {
+        while (true) {
+            val tz = TimeZone.currentSystemDefault()
+            val today = Clock.System.todayIn(tz)
+            emit(today)
+            val nextMidnight = today.plus(1, DateTimeUnit.DAY).atStartOfDayIn(tz)
+            // 자정 직후에 깨어나도록 1초 여유를 둔다. 일찍 깨면 같은 날짜는 걸러진다.
+            delay(nextMidnight - Clock.System.now() + 1.seconds)
+        }
+    }.distinctUntilChanged()
 
     private fun today(): LocalDate = Clock.System.todayIn(TimeZone.currentSystemDefault())
 }
