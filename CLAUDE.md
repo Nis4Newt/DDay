@@ -21,13 +21,13 @@ Run from the repo root with the PowerShell tool. **Unverified**: these task name
 - Debug APK: `.\gradlew.bat :androidApp:assembleDebug`
 - Install on device/emulator: `.\gradlew.bat :androidApp:installDebug`
 - Shared host (JVM) tests: `.\gradlew.bat :shared:testAndroidHostTest`
-- Single test class: `.\gradlew.bat :shared:testAndroidHostTest --tests "com.nis4newt.dday.SharedCommonTest"`
+- Single test class: `.\gradlew.bat :shared:testAndroidHostTest --tests "com.wandoo.dday.SharedCommonTest"`
 
 The build requires JDK 21 (`gradle/gradle-daemon-jvm.properties`). Running Gradle from the command line may try to auto-download it (Azul Zulu 21), which failed once. Prefer running builds from Android Studio, or point `JAVA_HOME` at its bundled JDK. Ask the user before triggering large downloads.
 
 ## Architecture
 
-- Modules: `:androidApp` (thin Android shell) and `:shared` (KMP library). Package `com.nis4newt.dday`.
+- Modules: `:androidApp` (thin Android shell) and `:shared` (KMP library). Package and applicationId `com.wandoo.dday` (renamed from `com.nis4newt.dday` before release; the applicationId can never change once on Play).
 - `:androidApp` holds `MainActivity` (calls `App()`) and the Android-only home-screen widget. No business logic here.
 - App icon: the user's artwork, kept at `store/app-icon-source-1024.png` (solid `#0F4C81` background, white text). Adaptive icon = `@color/ic_launcher_background` + `mipmap-*/ic_launcher_foreground.png` (the text extracted to alpha, 56% of the 108dp canvas so it stays in the safe zone; also used as the Android 13 `monochrome` layer). `ic_launcher.png` / `ic_launcher_round.png` are the pre-Android 8 fallbacks. `store/play-icon-512.png` is the Play Store icon. Signing keys, `keystore.properties` and `androidApp/release/` are gitignored.
 - Widget (`androidApp/.../widget`, Jetpack Glance 1.1.1): `DDayWidget` shows upcoming rows (days >= 0, nearest first, built with the shared `buildEventRows`) in a scrollable list. Top/bottom edges are faded by fixed gradient overlays (`widget_fade_*` drawables, `widget_colors.xml` with a night variant), because a widget cannot know its scroll position. Redraw triggers: `MainActivity` calls `updateAll` when the DB flow changes, `WidgetMidnightAlarm` (inexact RTC alarm, rescheduled on every draw), and TIME_SET/TIMEZONE_CHANGED. Tapping opens the app. Two picker entries with the same content: 2×2 (`DDayWidgetReceiver`, `dday_widget_info.xml`) and 2×4 (`DDayWidgetTallReceiver`, `dday_widget_tall_info.xml`); both are resizable. Glance's resource-id `ColorProvider(@ColorRes)` is `@RestrictTo`, so widget colors use `androidx.glance.color.ColorProvider(day, night)` and must match `widget_colors.xml`.
