@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 앱 창 테마. Compose 화면이 그려지기 전 잠깐 보이는 배경색을 정한다.
+         다크 모드용은 values-night/themes.xml. -->
+    <style name="Theme.DDay" parent="@android:style/Theme.Material.Light.NoActionBar" />
+</resources>
