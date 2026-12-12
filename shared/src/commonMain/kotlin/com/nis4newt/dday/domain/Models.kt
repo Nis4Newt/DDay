@@ -2,6 +2,9 @@ package com.nis4newt.dday.domain
 
 import kotlinx.datetime.LocalDate
 
+// 이 파일의 enum들은 DB에 항목 이름 문자열로 저장된다. 출시 후 이름을 바꾸거나 지우지 말 것
+// (추가는 괜찮음). 꼭 바꿔야 하면 data/Migrations.kt의 수동 마이그레이션으로 DB 값도 바꾼다.
+
 enum class CalendarType { SOLAR, LUNAR }
 
 /** 일정 완료 후 제거 시점. 반복 없는 일정에만 적용된다. */
