@@ -17,3 +17,9 @@ captures
 !*.xcworkspace/contents.xcworkspacedata
 **/xcshareddata/WorkspaceSettings.xcsettings
 node_modules/
+
+# 릴리스 서명 키와 서명된 빌드 결과물 (공개 저장소에 올리지 않음)
+*.jks
+*.keystore
+keystore.properties
+androidApp/release/
