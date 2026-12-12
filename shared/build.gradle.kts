@@ -16,7 +16,7 @@ room {
 
 kotlin {
     android {
-        namespace = "com.nis4newt.dday.shared"
+        namespace = "com.wandoo.dday.shared"
         compileSdk {
             version = release(libs.versions.android.compileSdk.get().toInt()) {
                 minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
