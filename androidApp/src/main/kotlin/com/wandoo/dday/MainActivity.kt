@@ -1,5 +1,6 @@
 package com.wandoo.dday
 
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -27,5 +28,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             App(repository = container.repository, lunarConverter = container.lunarConverter, appVersion = version)
         }
+    }
+
+    // 다크 모드 전환 시 화면을 새로 만들지 않으므로(매니페스트 configChanges="uiMode"),
+    // 상태 표시줄 아이콘 색(밝은/어두운)을 여기서 다시 맞춘다.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        enableEdgeToEdge()
     }
 }
