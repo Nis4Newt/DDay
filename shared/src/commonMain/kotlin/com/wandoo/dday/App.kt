@@ -1,6 +1,5 @@
 package com.wandoo.dday
 
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +11,7 @@ import com.wandoo.dday.data.EventRepository
 import com.wandoo.dday.domain.DDayCalculator
 import com.wandoo.dday.domain.DDayEvent
 import com.wandoo.dday.domain.LunarConverter
+import com.wandoo.dday.ui.DDayTheme
 import com.wandoo.dday.ui.EventEditDialog
 import com.wandoo.dday.ui.EventListScreen
 import com.wandoo.dday.ui.EventListViewModel
@@ -26,7 +26,7 @@ private sealed interface DialogState {
 
 @Composable
 fun App(repository: EventRepository, lunarConverter: LunarConverter, appVersion: String = "") {
-    MaterialTheme {
+    DDayTheme {
         val viewModel = viewModel { EventListViewModel(repository, DDayCalculator(lunarConverter)) }
         val state by viewModel.state.collectAsStateWithLifecycle()
         var dialog by remember { mutableStateOf<DialogState?>(null) }
