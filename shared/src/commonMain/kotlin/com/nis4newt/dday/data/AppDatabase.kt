@@ -24,7 +24,8 @@ fun buildAppDatabase(builder: RoomDatabase.Builder<AppDatabase>): AppDatabase =
     builder
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
-        // 출시 전 개발 단계: DB 버전이 바뀌면 기존 데이터를 지우고 새로 만든다.
-        // 출시 후에는 사용자 데이터가 사라지므로, 이 줄을 빼고 Migration(데이터 이전 코드)을 작성해야 한다.
-        .fallbackToDestructiveMigration(dropAllTables = true)
+        // 버전이 바뀌면 마이그레이션으로 데이터를 옮긴다. 규칙은 Migrations.kt 참고.
+        .addMigrations(*MANUAL_MIGRATIONS)
+        // 출시 전 개발용 버전(1)의 DB만 지우고 새로 만든다. 출시 기준 버전(2) 이후는 절대 지우지 않는다.
+        .fallbackToDestructiveMigrationFrom(dropAllTables = true, *PRE_RELEASE_DB_VERSIONS)
         .build()
