@@ -106,4 +106,38 @@ class EventFormTest {
         assertEquals("3", restored.interval)
         assertEquals(event, restored.toEvent(4, FakeLunar).let { (it as FormResult.Success).event })
     }
+
+    @Test
+    fun calendarButtonOnlyForSolarDates() {
+        assertEquals(true, input().usesSolarDate)
+        assertEquals(false, input().copy(calendarType = CalendarType.LUNAR).usesSolarDate)
+        assertEquals(true, input().copy(repeatType = RepeatType.WEEKLY).usesSolarDate) // 반복 시작일은 양력
+    }
+
+    @Test
+    fun typedDateReadsValidDateOnly() {
+        assertEquals(LocalDate(2026, 5, 1), input().typedDate())
+        assertEquals(null, input(d = "31", m = "2").typedDate())
+        assertEquals(null, input(y = "").typedDate())
+    }
+
+    @Test
+    fun pickedDateFillsFields() {
+        val r = input().withDate(LocalDate(1990, 12, 25))
+        assertEquals(Triple("1990", "12", "25"), Triple(r.year, r.month, r.day))
+    }
+
+    @Test
+    fun pickerMillisRoundTrip() {
+        listOf(LocalDate(1900, 1, 1), LocalDate(1970, 1, 1), LocalDate(2026, 12, 13), LocalDate(2100, 12, 31)).forEach {
+            assertEquals(it, pickerMillisToDate(it.toPickerMillis()))
+        }
+        assertEquals(0L, LocalDate(1970, 1, 1).toPickerMillis())
+    }
+
+    @Test
+    fun pickerTextIsKorean() {
+        assertEquals("2026년 12월", koreanMonthYear(LocalDate(2026, 12, 14)))
+        assertEquals("2026년 12월 14일 (월)", koreanDate(LocalDate(2026, 12, 14)))
+    }
 }
