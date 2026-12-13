@@ -73,8 +73,18 @@ fun EventEditDialog(
 ) {
     var input by remember { mutableStateOf(initial) }
     var error by remember { mutableStateOf<String?>(null) }
+    var showDatePicker by remember { mutableStateOf(false) }
     val type = input.repeatType
     val category = type.category()
+
+    if (showDatePicker) {
+        SolarDatePickerDialog(
+            // 입력된 날짜가 올바르면 그 날짜에서, 아니면 오늘에서 달력을 연다.
+            initial = input.typedDate() ?: today,
+            onPick = { input = input.withDate(it); showDatePicker = false },
+            onDismiss = { showDatePicker = false },
+        )
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Card {
@@ -169,10 +179,14 @@ fun EventEditDialog(
                 } else {
                     Label("반복 시작일 (양력)")
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     NumberField("년", input.year, Modifier.weight(1.4f), maxLength = 4) { input = input.copy(year = it) }
                     NumberField("월", input.month, Modifier.weight(1f), maxLength = 2) { input = input.copy(month = it) }
                     NumberField("일", input.day, Modifier.weight(1f), maxLength = 2) { input = input.copy(day = it) }
+                    // 양력 날짜만 달력으로 고를 수 있다(달력이 양력만 보여주므로).
+                    if (input.usesSolarDate) {
+                        TextButton(onClick = { showDatePicker = true }) { Text("달력") }
+                    }
                 }
                 if (type == RepeatType.NONE && input.calendarType == CalendarType.LUNAR) {
                     LeapCheckbox(input.isLeapMonth) { input = input.copy(isLeapMonth = it) }

@@ -128,6 +128,22 @@ fun FormInput.switchCalendar(to: CalendarType, today: LocalDate, converter: Luna
     }
 }
 
+/** 날짜 칸이 양력인지(반복 없는 양력 일정, 또는 반복 일정의 시작일). 양력일 때만 달력 버튼을 보인다. */
+val FormInput.usesSolarDate: Boolean
+    get() = repeatType != RepeatType.NONE || calendarType == CalendarType.SOLAR
+
+/** 날짜 칸에 입력된 값을 날짜로 읽는다. 비었거나 없는 날짜면 null. */
+fun FormInput.typedDate(): LocalDate? {
+    val y = year.toIntOrNull() ?: return null
+    val m = month.toIntOrNull() ?: return null
+    val d = day.toIntOrNull() ?: return null
+    return runCatching { LocalDate(y, m, d) }.getOrNull()
+}
+
+/** 달력에서 고른 날짜로 날짜 칸을 채운다. */
+fun FormInput.withDate(date: LocalDate): FormInput =
+    copy(year = date.year.toString(), month = date.month.number.toString(), day = date.day.toString())
+
 /**
  * 입력값을 검사하고 [DDayEvent]로 만든다. 잘못된 값이면 사용자에게 보여줄 메시지를 담아 돌려준다.
  * [today]를 주면, 저장하자마자 "완료 후 제거"로 지워질 일정도 오류로 막는다.
