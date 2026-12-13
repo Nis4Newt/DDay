@@ -12,16 +12,18 @@ import com.wandoo.dday.domain.DDayCalculator
 import com.wandoo.dday.domain.DDayEvent
 import com.wandoo.dday.domain.LunarConverter
 import com.wandoo.dday.ui.DDayTheme
+import com.wandoo.dday.ui.DeleteConfirmDialog
 import com.wandoo.dday.ui.EventEditDialog
 import com.wandoo.dday.ui.EventListScreen
 import com.wandoo.dday.ui.EventListViewModel
 import com.wandoo.dday.ui.newFormInput
 import com.wandoo.dday.ui.toFormInput
 
-/** 열려 있는 추가/수정 창. null이면 창이 닫힌 상태. */
+/** 열려 있는 추가/수정/제거 확인 창. null이면 창이 닫힌 상태. */
 private sealed interface DialogState {
     data object Add : DialogState
     data class Edit(val event: DDayEvent) : DialogState
+    data class Delete(val event: DDayEvent) : DialogState
 }
 
 @Composable
@@ -36,7 +38,7 @@ fun App(repository: EventRepository, lunarConverter: LunarConverter, appVersion:
             appVersion = appVersion,
             onAddClick = { dialog = DialogState.Add },
             onEditClick = { dialog = DialogState.Edit(it) },
-            onDeleteClick = { viewModel.delete(it.id) },
+            onDeleteClick = { dialog = DialogState.Delete(it) },
         )
 
         when (val d = dialog) {
@@ -55,6 +57,11 @@ fun App(repository: EventRepository, lunarConverter: LunarConverter, appVersion:
                 today = state.today,
                 converter = lunarConverter,
                 onSave = { viewModel.update(it); dialog = null },
+                onDismiss = { dialog = null },
+            )
+            is DialogState.Delete -> DeleteConfirmDialog(
+                event = d.event,
+                onConfirm = { viewModel.delete(d.event.id); dialog = null },
                 onDismiss = { dialog = null },
             )
         }
