@@ -12,7 +12,7 @@ A simple local D-Day (countdown/count-up) app. The basic D-Day features (list, a
 
 ## Working with the user
 
-The user is not experienced with Android development. They want me to decide the implementation structure myself, and to explain the relevant Android/KMP concepts briefly when I work on them (Room, ViewModel, navigation, etc.). Feature requirements live in `README.md`.
+The user is not experienced with Android development. They want me to decide the implementation structure myself, and to explain the relevant Android/KMP concepts briefly when I work on them (Room, ViewModel, navigation, etc.). Feature requirements live in `README.md`. Planning/design docs (Korean) live in `planning/`: `index.md` lists them and keeps the version history, with one doc per feature area. When a feature, rule or decision changes, update the matching `planning/` doc (and the version table in `index.md`) along with the code.
 
 ## Build & test
 

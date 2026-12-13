@@ -11,6 +11,8 @@
 ## 구조
 - `androidApp`: Android 앱 셸
 - `shared`: 공용 모듈 (UI, 도메인, 데이터)
+- `planning`: 기능별 기획/설계 문서 ([목차](planning/index.md))
+- `docs`: 수동 테스트 목록
 
 ## 기능 (D-Day, 가제)
 
