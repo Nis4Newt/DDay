@@ -36,7 +36,7 @@ The build requires JDK 21 (`gradle/gradle-daemon-jvm.properties`). Running Gradl
 - Platform-specific code goes behind a common interface or `expect`/`actual`, with the Android side in `androidMain` (e.g. `LunarConverter` / `AndroidLunarConverter`).
 - Only an Android target exists in `:shared`. Do not add iOS targets until the user decides.
 - Versions live in `gradle/libs.versions.toml` (AGP 9, Kotlin 2.5, Compose Multiplatform 1.13, minSdk 24, compileSdk/targetSdk 37).
-- UI (`shared/.../ui`): `EventListScreen` (scrolling list with focus/blur effect, FAB), `EventEditDialog` (add/edit), `EventListViewModel` (state + actions), `EventForm.kt` (pure form validation/conversion, unit-tested). `App(repository, lunarConverter)` wires them. Android creates the shared DB/repository once via `AndroidAppContainer` and passes them from `MainActivity`.
+- UI (`shared/.../ui`): `EventListScreen` (scrolling list with focus/blur effect, FAB), `EventEditDialog` (add/edit), `DeleteConfirmDialog` (asks before 제거; repeating events warn that all occurrences go), `EventListViewModel` (state + actions), `EventForm.kt` (pure form validation/conversion, unit-tested). `App(repository, lunarConverter)` wires them. Android creates the shared DB/repository once via `AndroidAppContainer` and passes them from `MainActivity`.
 - Dates are entered as year/month/day number fields (no date picker yet).
 - Local storage: Room (KMP-supported version). Keep entities/DAOs in `shared/commonMain` so iOS can reuse them.
 - Add/edit dialog: tapping 양력/음력 fills today's date in that calendar (no conversion of the typed date). The 윤달 checkbox is always shown for lunar input (user's choice).
