@@ -2,9 +2,12 @@ package com.wandoo.dday.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -38,6 +41,8 @@ import com.wandoo.dday.MainActivity
 import com.wandoo.dday.R
 import com.wandoo.dday.domain.DDayCalculator
 import com.wandoo.dday.ui.EventRow
+import com.wandoo.dday.ui.ThemePalette
+import com.wandoo.dday.ui.widgetColors
 import com.wandoo.dday.ui.buildEventRows
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
@@ -56,8 +61,15 @@ class DDayWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val rows = loadUpcomingRows(context)
+        val settings = AndroidAppContainer.get(context).settings
         WidgetMidnightAlarm.schedule(context) // 다음 자정에 D-숫자를 다시 계산하도록 예약
-        provideContent { WidgetContent(rows) }
+        provideContent {
+            // 위젯이 방금 그려져 아직 살아 있는 동안(약 45초)에는 다시 그리라고 해도 provideGlance가 다시 실행되지 않고
+            // 이 안쪽만 다시 그려진다. 그래서 팔레트는 미리 읽어 두지 않고 여기서 지켜보다가 바뀌면 바로 반영한다.
+            val palette by settings.palette.collectAsState()
+            val colors = remember(palette) { WidgetColors.from(palette) }
+            WidgetContent(rows, colors)
+        }
     }
 
     private suspend fun loadUpcomingRows(context: Context): List<EventRow> {
@@ -74,33 +86,55 @@ class DDayWidget : GlanceAppWidget() {
     }
 }
 
-// 위젯 색 (밝은 테마 / 어두운 테마). 배경색은 가장자리 흐림 그라데이션(res/values*/widget_colors.xml)과 같아야 한다.
-private val BgColor = DayNightColor(day = Color(0xFFF3EDF7), night = Color(0xFF2B2930))
-private val TextColor = DayNightColor(day = Color(0xFF1D1B20), night = Color(0xFFE6E0E9))
-private val SubTextColor = DayNightColor(day = Color(0xFF49454F), night = Color(0xFFCAC4D0))
+/**
+ * 위젯 색 (밝은 테마 / 어두운 테마). 앱에서 고른 색상 팔레트에서 가져온다.
+ * 배경은 팔레트 색이 은은하게 섞인 색(기본 팔레트: E8DEF8 / 4A4458, res/values, res/values-night 폴더의
+ * widget_colors.xml 값과 같음). D-숫자는 팔레트 대표색(accent), 오늘(D-Day)은 빨강(today).
+ */
+private class WidgetColors(
+    val bg: ColorProvider,
+    val text: ColorProvider,
+    val subText: ColorProvider,
+    val accent: ColorProvider,
+    val today: ColorProvider,
+) {
+    companion object {
+        fun from(palette: ThemePalette): WidgetColors {
+            val day = palette.widgetColors(dark = false)
+            val night = palette.widgetColors(dark = true)
+            return WidgetColors(
+                bg = DayNightColor(day = day.background, night = night.background),
+                text = DayNightColor(day = day.text, night = night.text),
+                subText = DayNightColor(day = day.subText, night = night.subText),
+                accent = DayNightColor(day = day.accent, night = night.accent),
+                today = DayNightColor(day = day.today, night = night.today),
+            )
+        }
+    }
+}
 
 @Composable
-private fun WidgetContent(rows: List<EventRow>) {
+private fun WidgetContent(rows: List<EventRow>, colors: WidgetColors) {
     val openApp = actionStartActivity<MainActivity>()
-    val text = TextColor
-    val subText = SubTextColor
+    // 가장자리 흐림 그림(배경색 → 투명)을 팔레트 배경색으로 물들여 배경과 맞춘다.
+    val fadeTint = ColorFilter.tint(colors.bg)
 
     Box(
         GlanceModifier
             .fillMaxSize()
-            .background(BgColor)
+            .background(colors.bg)
             .cornerRadius(16.dp)
             .clickable(openApp),
     ) {
         if (rows.isEmpty()) {
             Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("다가오는 일정이 없습니다", style = TextStyle(color = subText, fontSize = 13.sp))
+                Text("다가오는 일정이 없습니다", style = TextStyle(color = colors.subText, fontSize = 13.sp))
             }
         } else {
             LazyColumn(GlanceModifier.fillMaxSize().padding(horizontal = 14.dp)) {
                 // 첫/마지막 줄도 흐린 가장자리에서 벗어나 선명하게 보일 수 있도록 위아래 여백
                 item { Spacer(GlanceModifier.height(FADE_HEIGHT)) }
-                items(rows, itemId = { it.key.hashCode().toLong() }) { row -> WidgetRow(row, openApp, text, subText) }
+                items(rows, itemId = { it.key.hashCode().toLong() }) { row -> WidgetRow(row, openApp, colors) }
                 item { Spacer(GlanceModifier.height(FADE_HEIGHT)) }
             }
             // 위아래 가장자리를 배경색으로 점점 덮어, 가운데에서 멀수록 흐려 보이게 한다(목록 위에 고정된 덮개).
@@ -109,6 +143,7 @@ private fun WidgetContent(rows: List<EventRow>) {
                 contentDescription = null,
                 modifier = GlanceModifier.fillMaxWidth().height(FADE_HEIGHT),
                 contentScale = ContentScale.FillBounds,
+                colorFilter = fadeTint,
             )
             Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
                 Image(
@@ -116,6 +151,7 @@ private fun WidgetContent(rows: List<EventRow>) {
                     contentDescription = null,
                     modifier = GlanceModifier.fillMaxWidth().height(FADE_HEIGHT),
                     contentScale = ContentScale.FillBounds,
+                    colorFilter = fadeTint,
                 )
             }
         }
@@ -123,7 +159,7 @@ private fun WidgetContent(rows: List<EventRow>) {
 }
 
 @Composable
-private fun WidgetRow(row: EventRow, onClick: Action, text: ColorProvider, subText: ColorProvider) {
+private fun WidgetRow(row: EventRow, onClick: Action, colors: WidgetColors) {
     Row(
         GlanceModifier.fillMaxWidth().padding(vertical = 6.dp).clickable(onClick),
         verticalAlignment = Alignment.CenterVertically,
@@ -131,14 +167,19 @@ private fun WidgetRow(row: EventRow, onClick: Action, text: ColorProvider, subTe
         Column(GlanceModifier.defaultWeight()) {
             Text(
                 row.event.title,
-                style = TextStyle(color = text, fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1,
             )
-            Text(row.dateLabel(), style = TextStyle(color = subText, fontSize = 11.sp))
+            Text(row.dateLabel(), style = TextStyle(color = colors.subText, fontSize = 11.sp))
         }
         Text(
             DDayCalculator.label(row.days),
-            style = TextStyle(color = text, fontSize = 16.sp, fontWeight = FontWeight.Bold),
+            // 오늘(D-Day)인 일정은 빨강으로 눈에 띄게
+            style = TextStyle(
+                color = if (row.days == 0) colors.today else colors.accent,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+            ),
         )
     }
 }

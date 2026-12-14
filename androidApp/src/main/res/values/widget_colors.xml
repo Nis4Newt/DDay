@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 홈 화면 위젯 가장자리 흐림 그라데이션 색 (밝은 테마). 어두운 테마는 values-night에 있다.
-         widget/DDayWidget.kt의 BgColor/TextColor/SubTextColor와 값을 맞춰야 한다. -->
-    <color name="widget_bg">#FFF3EDF7</color>
+         실제 위젯 색은 고른 색상 팔레트에서 정하고(widget/DDayWidget.kt의 WidgetColors), 흐림 그림도 그 배경색으로
+         물들이므로(tint), 여기 값은 기본 팔레트 색과 같게 둔 기본값일 뿐이다. -->
+    <color name="widget_bg">#FFE8DEF8</color>
     <!-- widget_bg와 같은 색의 완전 투명. 가장자리 흐림 그라데이션의 끝 색으로 쓴다. -->
-    <color name="widget_bg_clear">#00F3EDF7</color>
-    <color name="widget_text">#FF1D1B20</color>
+    <color name="widget_bg_clear">#00E8DEF8</color>
+    <color name="widget_text">#FF1D192B</color>
     <color name="widget_text_secondary">#FF49454F</color>
 </resources>
