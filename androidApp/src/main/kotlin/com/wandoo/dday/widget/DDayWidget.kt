@@ -131,7 +131,9 @@ private fun WidgetContent(rows: List<EventRow>, colors: WidgetColors) {
                 Text("다가오는 일정이 없습니다", style = TextStyle(color = colors.subText, fontSize = 13.sp))
             }
         } else {
-            LazyColumn(GlanceModifier.fillMaxSize().padding(horizontal = 14.dp)) {
+            // 좌우 여백은 목록이 아니라 각 줄에 준다. Android는 목록 여백 안쪽에 스크롤바를 그리므로,
+            // 목록에 여백이 없어야 스크롤바가 글자 옆이 아닌 위젯 오른쪽 끝에 붙는다.
+            LazyColumn(GlanceModifier.fillMaxSize()) {
                 // 첫/마지막 줄도 흐린 가장자리에서 벗어나 선명하게 보일 수 있도록 위아래 여백
                 item { Spacer(GlanceModifier.height(FADE_HEIGHT)) }
                 items(rows, itemId = { it.key.hashCode().toLong() }) { row -> WidgetRow(row, openApp, colors) }
@@ -161,7 +163,7 @@ private fun WidgetContent(rows: List<EventRow>, colors: WidgetColors) {
 @Composable
 private fun WidgetRow(row: EventRow, onClick: Action, colors: WidgetColors) {
     Row(
-        GlanceModifier.fillMaxWidth().padding(vertical = 6.dp).clickable(onClick),
+        GlanceModifier.fillMaxWidth().padding(horizontal = ROW_SIDE_PADDING, vertical = 6.dp).clickable(onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(GlanceModifier.defaultWeight()) {
@@ -185,6 +187,7 @@ private fun WidgetRow(row: EventRow, onClick: Action, colors: WidgetColors) {
 }
 
 private val FADE_HEIGHT = 28.dp
+private val ROW_SIDE_PADDING = 14.dp
 
 private fun EventRow.dateLabel(): String =
     "${date.year}.${date.month.number.toString().padStart(2, '0')}.${date.day.toString().padStart(2, '0')}"
