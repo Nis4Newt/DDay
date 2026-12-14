@@ -24,9 +24,18 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             container.repository.observeEvents().drop(1).collect { DDayWidget().updateAll(applicationContext) }
         }
+        // 색상 팔레트를 바꿔도 위젯 색을 다시 칠한다.
+        lifecycleScope.launch {
+            container.settings.palette.drop(1).collect { DDayWidget().updateAll(applicationContext) }
+        }
 
         setContent {
-            App(repository = container.repository, lunarConverter = container.lunarConverter, appVersion = version)
+            App(
+                repository = container.repository,
+                lunarConverter = container.lunarConverter,
+                settings = container.settings,
+                appVersion = version,
+            )
         }
     }
 

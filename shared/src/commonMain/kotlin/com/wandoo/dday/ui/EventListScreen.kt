@@ -62,18 +62,22 @@ fun EventListScreen(
     onAddClick: () -> Unit,
     onEditClick: (DDayEvent) -> Unit,
     onDeleteClick: (DDayEvent) -> Unit,
+    onPaletteClick: () -> Unit,
 ) {
     Scaffold(
         topBar = {
-            // 맨 위에 작게 앱 버전 표시. 상태 표시줄(시계/배터리)과 겹치지 않게 그만큼 내린다.
-            if (appVersion.isNotEmpty()) {
-                Text(
-                    "v$appVersion",
-                    modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(top = 2.dp),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            // 맨 위: 가운데에 작은 앱 버전, 오른쪽에 색상 버튼. 상태 표시줄(시계/배터리)과 겹치지 않게 그만큼 내린다.
+            Box(Modifier.fillMaxWidth().statusBarsPadding()) {
+                if (appVersion.isNotEmpty()) {
+                    Text(
+                        "v$appVersion",
+                        modifier = Modifier.align(Alignment.Center),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = onPaletteClick, modifier = Modifier.align(Alignment.CenterEnd)) { Text("색상") }
             }
         },
         floatingActionButton = {
