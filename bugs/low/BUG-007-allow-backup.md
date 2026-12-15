@@ -2,6 +2,7 @@
 
 - 심각도: 낮음
 - 상태: 열림
+- 이슈: [#5](https://github.com/Nis4Newt/DDay/issues/5)
 - 발견: 2026-12-15, v1.0.19, 전체 코드 리뷰
 - 위치: `androidApp/src/main/AndroidManifest.xml:5`
 

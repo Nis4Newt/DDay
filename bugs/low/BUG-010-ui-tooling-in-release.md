@@ -2,6 +2,7 @@
 
 - 심각도: 낮음
 - 상태: 열림
+- 이슈: [#8](https://github.com/Nis4Newt/DDay/issues/8)
 - 발견: 2026-12-15, v1.0.19, 전체 코드 리뷰 (코드로 확인)
 - 위치: `shared/build.gradle.kts:44`
 

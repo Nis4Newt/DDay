@@ -2,6 +2,7 @@
 
 - 심각도: 낮음
 - 상태: 열림
+- 이슈: [#7](https://github.com/Nis4Newt/DDay/issues/7)
 - 발견: 2026-12-15, v1.0.19, 전체 코드 리뷰 (코드로 확인)
 - 위치: `androidApp/src/main/res/values/widget_colors.xml`, `androidApp/src/main/res/values-night/widget_colors.xml`
 

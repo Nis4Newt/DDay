@@ -2,6 +2,7 @@
 
 - 심각도: 낮음 (리뷰에서는 보통으로 올라왔으나 검토 후 낮춤)
 - 상태: 열림
+- 이슈: [#1](https://github.com/Nis4Newt/DDay/issues/1)
 - 발견: 2026-12-15, v1.0.19, 전체 코드 리뷰 (코드로 확인)
 - 위치: `shared/src/commonMain/kotlin/com/wandoo/dday/data/TagRepository.kt:18-21`
 

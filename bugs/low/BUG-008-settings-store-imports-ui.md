@@ -2,6 +2,7 @@
 
 - 심각도: 낮음
 - 상태: 열림
+- 이슈: [#6](https://github.com/Nis4Newt/DDay/issues/6)
 - 발견: 2026-12-15, v1.0.19, 전체 코드 리뷰 (코드로 확인)
 - 위치: `shared/src/commonMain/kotlin/com/wandoo/dday/data/SettingsStore.kt:3`, `shared/src/androidMain/kotlin/com/wandoo/dday/data/AndroidSettingsStore.kt:4`
 

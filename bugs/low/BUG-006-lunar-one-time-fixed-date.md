@@ -2,6 +2,7 @@
 
 - 심각도: 낮음
 - 상태: 열림 (가능성, 확인 필요)
+- 이슈: [#4](https://github.com/Nis4Newt/DDay/issues/4)
 - 발견: 2026-12-15, v1.0.19, 전체 코드 리뷰
 - 위치: `shared/src/commonMain/kotlin/com/wandoo/dday/ui/EventForm.kt` (`buildEvent`), `shared/src/androidMain/.../AndroidLunarConverter.kt`
 
