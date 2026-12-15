@@ -52,7 +52,7 @@ DDay/
 | 폴더 | 역할 | 주요 파일 |
 |---|---|---|
 | `domain` | 날짜 규칙과 D-숫자 계산. 화면/DB와 무관한 순수 로직 | `Models.kt`, `DDayCalculator.kt`, `LunarConverter.kt` |
-| `data` | DB 저장과 불러오기 | `EventEntity.kt`, `EventDao.kt`, `AppDatabase.kt`, `EventRepository.kt`, `Migrations.kt` |
+| `data` | DB 저장과 불러오기 | `EventEntity.kt`, `EventDao.kt`, `TagEntity.kt`, `TagDao.kt`, `AppDatabase.kt`, `EventRepository.kt`, `TagRepository.kt`, `Migrations.kt` |
 | `ui` | 화면과 화면 상태 | `EventListScreen.kt`, `EventEditDialog.kt`, `EventListViewModel.kt`, `EventForm.kt` 등 |
 
 - "오늘 날짜"는 계산 함수 안에서 직접 읽지 않고 밖에서 넘겨줍니다. 그래야 테스트에서 날짜를 마음대로 정할 수 있습니다.
@@ -62,4 +62,4 @@ DDay/
 - 서버 동기화, 백업 서버, 계정
 - 알림 (D-Day 당일 알림 등)
 - iOS 빌드
-- 일정 분류(카테고리), 일정별 색 지정, 검색 (앱 전체 색 톤은 [색상 팔레트](09-color-palette.md)로 선택 가능)
+- 일정별 색 지정, 검색 (앱 전체 색 톤은 [색상 팔레트](09-color-palette.md), 일정 분류는 [태그](10-tags.md)로 가능)

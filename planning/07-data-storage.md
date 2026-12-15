@@ -22,6 +22,18 @@
 | `repeatType` | 반복 종류 ([날짜와 반복 규칙](04-date-rules.md)) |
 | `repeatInterval`, `repeatMonth`, `repeatDay`, `repeatNth`, `repeatWeekday`, `repeatIsLeap` | 반복 규칙 값. 반복 종류에 따라 필요한 것만 씀 |
 | `repeatDisplay` | 목록 표기: `ALL`(매번 표기) / `NEAREST_ONLY`(근접 일정만) |
+| `tagId` | 붙인 태그의 `id`. 없으면 비어 있음 (DB 버전 3에서 추가) |
+
+태그 하나 = 테이블 `tags`의 한 줄 (DB 버전 3에서 추가, [태그](10-tags.md)).
+
+| 항목 | 내용 |
+|---|---|
+| `id` | 자동 번호 |
+| `name` | 태그 이름 (1~10자, 겹치지 않음) |
+| `icon` | 이모지 한 개. 없으면 빈 문자열 |
+
+- 태그를 지우면 그 태그를 쓰던 일정의 `tagId`를 비운 뒤 태그를 지웁니다.
+- 색상 팔레트 같은 설정은 DB가 아니라 설정 파일(`SharedPreferences`)에 저장합니다. ([색상 팔레트](09-color-palette.md#저장))
 
 - 화면/로직에서 쓰는 모델(`DDayEvent`)과 DB 모델(`EventEntity`)을 나눠 두었습니다. DB 구조가 바뀌어도 앱 로직은 영향을 받지 않습니다.
 - 선택지 값(enum)은 **이름 문자열**로 저장합니다. 그래서 출시 후에는 enum 이름을 바꾸거나 지우면 안 됩니다. (추가는 괜찮음)
@@ -33,15 +45,16 @@ DB 구조가 바뀌면 버전을 올리고, 기존 사용자의 데이터를 새
 | DB 버전 | 상태 | 처리 |
 |---|---|---|
 | 1 | 개발 중에만 쓴 버전 | 지우고 새로 만듦 |
-| 2 | **출시 기준 버전 (현재)** | 데이터를 절대 지우지 않음 |
-| 3 이상 | 앞으로 | 반드시 마이그레이션을 만들어야 함 |
+| 2 | **출시 기준 버전** | 데이터를 절대 지우지 않음 |
+| 3 | **현재** (v1.0.17): 태그 테이블과 `events.tagId` 추가 | 2 → 3 자동 마이그레이션. 기존 일정은 태그 없음 |
+| 4 이상 | 앞으로 | 반드시 마이그레이션을 만들어야 함 |
 
 - 마이그레이션 없이 버전만 올리면 앱이 일부러 **열리지 않게(크래시)** 해 두었습니다. 실수로 사용자 데이터를 지우는 것보다, 개발 중에 바로 알아차리는 편이 낫기 때문입니다.
 
 ### 구조를 바꿀 때 순서
 
 1. `AppDatabase`의 `version`을 올린다.
-2. 빌드하면 생기는 새 스키마 JSON(`shared/schemas/.../3.json`)을 커밋한다.
+2. 빌드하면 생기는 새 스키마 JSON(`shared/schemas/.../4.json` 등)을 커밋한다.
 3. 마이그레이션을 만든다.
    - 칸/테이블 추가: 자동 마이그레이션 (`autoMigrations`)
    - 칸 이름 변경/삭제: 자동 마이그레이션 + `@RenameColumn` / `@DeleteColumn`
@@ -55,5 +68,6 @@ DB 구조가 바뀌면 버전을 올리고, 기존 사용자의 데이터를 새
 - `shared/.../data/AppDatabase.kt`: DB 설정
 - `shared/.../data/Migrations.kt`: 마이그레이션 규칙
 - `shared/.../data/EventRepository.kt`: DB 모델 ↔ 앱 모델 변환
+- `shared/.../data/TagEntity.kt`, `TagDao.kt`, `TagRepository.kt`: 태그 테이블과 저장
 - `shared/schemas/`: 버전별 DB 구조 기록 (커밋 필수)
 - `shared/src/androidDeviceTest/.../DbMigrationTest.kt`: 마이그레이션 기기 테스트
