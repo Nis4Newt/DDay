@@ -77,19 +77,26 @@ fun DDayEvent.toFormInput(): FormInput {
                 day = lunar.day.toString(), isLeapMonth = lunar.isLeapMonth)
         } else base
     }
-    return base.copy(
-        calendarType = CalendarType.SOLAR, // 반복 일정의 시작일은 항상 양력
-        weekday = repeat.weekday,
-        nth = repeat.nth,
-        ruleMonth = repeat.month.toString(),
-        ruleDay = repeat.day.toString(),
-        ruleLeap = repeat.isLeapMonth,
-        interval = repeat.interval.toString(),
-    )
+    // 저장된 반복 종류가 쓰는 칸만 저장값으로 채운다. 쓰지 않는 칸에는 저장된 기본값(예: 1)이 들어 있으므로
+    // 시작일 기준 값(withDefaultsFrom)을 그대로 두어, 수정 중에 반복 종류를 바꿔도 엉뚱한 값이 나오지 않게 한다.
+    val solar = base.copy(calendarType = CalendarType.SOLAR) // 반복 일정의 시작일은 항상 양력
+    return when (repeat.type) {
+        RepeatType.NONE, RepeatType.MONTHLY_LAST_DAY -> solar
+        RepeatType.WEEKLY, RepeatType.MONTHLY_LAST_WEEKDAY -> solar.copy(weekday = repeat.weekday)
+        RepeatType.MONTHLY_NTH_WEEKDAY -> solar.copy(weekday = repeat.weekday, nth = repeat.nth)
+        RepeatType.MONTHLY_DAY -> solar.copy(ruleDay = repeat.day.toString())
+        RepeatType.YEARLY -> solar.copy(ruleMonth = repeat.month.toString(), ruleDay = repeat.day.toString())
+        RepeatType.LUNAR_YEARLY -> solar.copy(
+            ruleMonth = repeat.month.toString(), ruleDay = repeat.day.toString(), ruleLeap = repeat.isLeapMonth,
+        )
+        RepeatType.EVERY_N_DAYS, RepeatType.EVERY_N_WEEKS, RepeatType.EVERY_N_MONTHS ->
+            solar.copy(interval = repeat.interval.toString())
+    }
 }
 
 /**
- * 반복 종류를 바꾼다. 매년/음력 매년으로 바꾸면 월/일 칸을 그 달력 기준 오늘 날짜로 채운다.
+ * 반복 종류를 바꾼다. 매년/음력 매년으로 바꾸면 월/일 칸을 그 달력 기준 오늘 날짜로 채우고,
+ * 매달 n일로 바꾸면 일 칸을 시작일의 일로 채운다.
  * 반복 일정의 시작일은 양력이므로, 음력 날짜를 입력하던 중이면 날짜 칸을 오늘(양력)로 되돌린다.
  */
 fun FormInput.selectRepeatType(type: RepeatType, today: LocalDate, converter: LunarConverter): FormInput {
@@ -109,6 +116,8 @@ fun FormInput.selectRepeatType(type: RepeatType, today: LocalDate, converter: Lu
             val l = converter.toLunar(today)
             next.copy(ruleMonth = l.month.toString(), ruleDay = l.day.toString(), ruleLeap = l.isLeapMonth)
         }
+        // 일 칸에 다른 종류의 값(음력 일 등)이 남아 있지 않도록 시작일의 일로 채운다.
+        RepeatType.MONTHLY_DAY -> next.copy(ruleDay = (next.day.toIntOrNull() ?: today.day).toString())
         else -> next
     }
 }
