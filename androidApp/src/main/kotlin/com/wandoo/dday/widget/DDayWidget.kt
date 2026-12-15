@@ -40,11 +40,14 @@ import com.wandoo.dday.AndroidAppContainer
 import com.wandoo.dday.MainActivity
 import com.wandoo.dday.R
 import com.wandoo.dday.domain.DDayCalculator
+import com.wandoo.dday.domain.DDayEvent
+import com.wandoo.dday.domain.Tag
 import com.wandoo.dday.ui.EventRow
 import com.wandoo.dday.ui.ThemePalette
 import com.wandoo.dday.ui.widgetColors
 import com.wandoo.dday.ui.buildEventRows
 import com.wandoo.dday.ui.titleWithIcon
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
@@ -61,28 +64,33 @@ import kotlin.time.Clock
 class DDayWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val rows = loadUpcomingRows(context)
-        val settings = AndroidAppContainer.get(context).settings
+        val container = AndroidAppContainer.get(context)
+        val calculator = DDayCalculator(container.lunarConverter)
+        // 일정이나 태그가 바뀔 때마다 위젯 줄을 다시 계산하는 흐름
+        val rowsFlow = combine(container.repository.observeEvents(), container.tagRepository.observeTags()) { events, tags ->
+            upcomingRows(events, tags, calculator)
+        }
+        val initialRows = rowsFlow.first() // 첫 그림이 빈 목록으로 깜빡이지 않도록 미리 한 번 읽어 둔다
         WidgetMidnightAlarm.schedule(context) // 다음 자정에 D-숫자를 다시 계산하도록 예약
         provideContent {
             // 위젯이 방금 그려져 아직 살아 있는 동안(약 45초)에는 다시 그리라고 해도 provideGlance가 다시 실행되지 않고
-            // 이 안쪽만 다시 그려진다. 그래서 팔레트는 미리 읽어 두지 않고 여기서 지켜보다가 바뀌면 바로 반영한다.
-            val palette by settings.palette.collectAsState()
+            // 이 안쪽만 다시 그려진다. 그래서 일정/태그/팔레트는 미리 읽은 값에 묶어 두지 않고,
+            // 여기서 지켜보다가 바뀌면 바로 반영한다. (세션이 끝난 뒤의 변경은 앱의 updateAll이 다시 그린다)
+            val rows by rowsFlow.collectAsState(initial = initialRows)
+            val palette by container.settings.palette.collectAsState()
             val colors = remember(palette) { WidgetColors.from(palette) }
             WidgetContent(rows, colors)
         }
     }
 
-    private suspend fun loadUpcomingRows(context: Context): List<WidgetRowData> {
-        val container = AndroidAppContainer.get(context)
-        val calculator = DDayCalculator(container.lunarConverter)
+    private fun upcomingRows(events: List<DDayEvent>, tags: List<Tag>, calculator: DDayCalculator): List<WidgetRowData> {
         val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
-        val events = container.repository.observeEvents().first().filterNot { calculator.shouldRemove(it, today) }
-        val tags = container.tagRepository.observeTags().first().associateBy { it.id }
+        val alive = events.filterNot { calculator.shouldRemove(it, today) }
+        val tagsById = tags.associateBy { it.id }
         // 위젯은 처음 위치를 정할 수 없으므로(항상 맨 위에서 시작), 지난 일정은 빼고 가까운 일정부터 보여 준다.
         // 태그 필터는 앱 목록에만 적용하고, 위젯은 모든 일정을 보여 준다.
-        return buildEventRows(events, today, calculator).filter { it.days >= 0 }.take(MAX_ROWS).map { row ->
-            WidgetRowData(row, titleWithIcon(row.event.title, row.event.tagId?.let { tags[it] }))
+        return buildEventRows(alive, today, calculator).filter { it.days >= 0 }.take(MAX_ROWS).map { row ->
+            WidgetRowData(row, titleWithIcon(row.event.title, row.event.tagId?.let { tagsById[it] }))
         }
     }
 
