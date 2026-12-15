@@ -12,7 +12,7 @@
 
 | 번호 | 심각도 | 제목 | 상태 |
 |---|---|---|---|
-| [BUG-001](high/BUG-001-widget-stale-rows.md) | 높음 | 위젯이 약 45초 동안 일정/태그 변경을 반영하지 못함 | 열림 |
+| [BUG-001](high/BUG-001-widget-stale-rows.md) | 높음 | 위젯이 약 45초 동안 일정/태그 변경을 반영하지 못함 | 해결 (v1.0.20) |
 | [BUG-002](low/BUG-002-tag-delete-not-atomic.md) | 낮음 | 태그 삭제가 트랜잭션이 아님 | 열림 |
 | [BUG-003](medium/BUG-003-repeat-type-change-keeps-old-day.md) | 보통 | 반복 종류를 "매달 n일"로 바꾸면 일 칸에 이전 값이 남음 | 열림 |
 | [BUG-004](medium/BUG-004-long-interval-past-occurrence.md) | 보통 | 간격이 1년보다 긴 반복은 지난 회차가 안 보임 | 열림 |
