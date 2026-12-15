@@ -14,7 +14,7 @@
 |---|---|---|---|
 | [BUG-001](high/BUG-001-widget-stale-rows.md) | 높음 | 위젯이 약 45초 동안 일정/태그 변경을 반영하지 못함 | 해결 (v1.0.20) |
 | [BUG-002](low/BUG-002-tag-delete-not-atomic.md) | 낮음 | 태그 삭제가 트랜잭션이 아님 | 열림 |
-| [BUG-003](medium/BUG-003-repeat-type-change-keeps-old-day.md) | 보통 | 반복 종류를 "매달 n일"로 바꾸면 일 칸에 이전 값이 남음 | 열림 |
+| [BUG-003](medium/BUG-003-repeat-type-change-keeps-old-day.md) | 보통 | 반복 종류를 "매달 n일"로 바꾸면 일 칸에 이전 값이 남음 | 해결 (v1.0.21) |
 | [BUG-004](medium/BUG-004-long-interval-past-occurrence.md) | 보통 | 간격이 1년보다 긴 반복은 지난 회차가 안 보임 | 열림 |
 | [BUG-005](low/BUG-005-expired-delete-in-build-state.md) | 낮음 | 만료 일정 삭제가 상태 계산 안에서 반복 실행됨 | 열림 |
 | [BUG-006](low/BUG-006-lunar-one-time-fixed-date.md) | 낮음 | 음력 일회성 일정은 저장 시점의 양력 날짜로 고정됨 | 열림 |

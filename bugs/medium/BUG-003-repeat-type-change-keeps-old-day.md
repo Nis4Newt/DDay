@@ -1,7 +1,7 @@
 # BUG-003 반복 종류를 "매달 n일"로 바꾸면 일 칸에 이전 값이 남음
 
 - 심각도: 보통
-- 상태: 열림
+- 상태: 해결 (v1.0.21)
 - 발견: 2026-12-15, v1.0.19, 전체 코드 리뷰 (코드로 확인, 기기 재현 전)
 - 위치: `shared/src/commonMain/kotlin/com/wandoo/dday/ui/EventForm.kt:62-114` (`toFormInput`, `selectRepeatType`)
 
@@ -28,3 +28,10 @@
 ## 고치는 방향
 
 `selectRepeatType`에서 `MONTHLY_DAY`로 바꿀 때 `ruleDay`를 시작일(`day` 칸)의 일로 채웁니다. 다른 종류도 이전 종류에서 쓰지 않던 칸을 넘겨받지 않는지 함께 확인합니다. `EventFormTest`에 테스트를 추가합니다.
+
+## 해결 (v1.0.21)
+
+- `toFormInput`: 저장된 반복 종류가 쓰는 칸만 저장값으로 채우고, 나머지 칸(요일, n번째 주, 월/일, 간격)은 시작일 기준 값으로 둡니다. 매달 n일 일정을 매주로 바꿀 때 요일이 월요일(기본값)로 나오던 같은 종류의 문제도 함께 고쳐집니다.
+- `selectRepeatType`: 매달 n일로 바꾸면 일 칸을 시작일의 일로 채웁니다. 음력 매년에서 바꿀 때 음력 일이 남던 문제가 고쳐집니다.
+- 테스트: `EventFormTest.editFormFillsUnusedRuleFieldsFromStartDate`
+- 확인: 매주 일정 수정 → 매달 n일 (일 칸 = 시작일의 일), 매달 n일 일정 수정 → 매주 (요일 = 시작일의 요일), 음력 매년 일정 수정 → 매달 n일 (일 칸 = 시작일의 일)
