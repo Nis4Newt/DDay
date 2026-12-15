@@ -32,6 +32,16 @@ class EventFormTest {
     }
 
     @Test
+    fun tagIsKeptThroughFormAndEvent() {
+        val r = input().copy(tagId = 4).toEvent(id = 1, converter = FakeLunar)
+        assertIs<FormResult.Success>(r)
+        assertEquals(4L, r.event.tagId)
+        assertEquals(4L, r.event.toFormInput().tagId)
+        // 태그를 고르지 않으면 없음
+        assertEquals(null, (input().toEvent(1, FakeLunar) as FormResult.Success).event.tagId)
+    }
+
+    @Test
     fun rejectsBlankTitleBadNumbersAndImpossibleDates() {
         assertIs<FormResult.Error>(input(title = "  ").toEvent(0, FakeLunar))
         assertIs<FormResult.Error>(input(y = "").toEvent(0, FakeLunar))

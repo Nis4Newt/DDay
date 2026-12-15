@@ -61,6 +61,10 @@ class DbMigrationTest {
             assertEquals(2, monthly.repeat.nth)
             assertEquals(5, monthly.repeat.weekday)
             assertEquals(RepeatDisplay.NEAREST_ONLY, monthly.repeatDisplay)
+
+            // 버전 3(태그): 기존 일정은 태그 없음, 태그 테이블은 비어 있음
+            assertEquals(listOf(null, null), events.map { it.tagId })
+            assertEquals(0, TagRepository(db.tagDao(), db.eventDao()).observeTags().first().size)
         } finally {
             db.close()
         }

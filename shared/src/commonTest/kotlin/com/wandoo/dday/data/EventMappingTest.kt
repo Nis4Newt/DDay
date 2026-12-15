@@ -7,6 +7,7 @@ import com.wandoo.dday.domain.RemovalPolicy
 import com.wandoo.dday.domain.RepeatDisplay
 import com.wandoo.dday.domain.RepeatRule
 import com.wandoo.dday.domain.RepeatType
+import com.wandoo.dday.domain.Tag
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -27,6 +28,16 @@ class EventMappingTest {
             lunarDate = LunarDate(2025, 6, 1, isLeapMonth = true), removalPolicy = RemovalPolicy.AFTER_MONTH,
         )
         assertEquals(e, e.toEntity().toDomain())
+    }
+
+    @Test
+    fun tagRoundTrips() {
+        val e = DDayEvent(id = 2, title = "생일", baseDate = LocalDate(2026, 8, 1), tagId = 5)
+        assertEquals(e, e.toEntity().toDomain())
+        assertNull(DDayEvent(title = "x", baseDate = LocalDate(2026, 1, 1)).toEntity().tagId)
+
+        val tag = Tag(id = 5, name = "생일", icon = "🎂")
+        assertEquals(tag, tag.toEntity().toDomain())
     }
 
     @Test
