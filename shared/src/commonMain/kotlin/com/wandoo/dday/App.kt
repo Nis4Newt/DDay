@@ -9,29 +9,38 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.wandoo.dday.data.EventRepository
 import com.wandoo.dday.data.SettingsStore
+import com.wandoo.dday.data.TagRepository
 import com.wandoo.dday.domain.DDayCalculator
 import com.wandoo.dday.domain.DDayEvent
 import com.wandoo.dday.domain.LunarConverter
+import com.wandoo.dday.domain.Tag
 import com.wandoo.dday.ui.DDayTheme
 import com.wandoo.dday.ui.DeleteConfirmDialog
 import com.wandoo.dday.ui.EventEditDialog
 import com.wandoo.dday.ui.EventListScreen
 import com.wandoo.dday.ui.EventListViewModel
 import com.wandoo.dday.ui.PalettePickerDialog
+import com.wandoo.dday.ui.TagEditDialog
+import com.wandoo.dday.ui.TagListDialog
 import com.wandoo.dday.ui.newFormInput
 import com.wandoo.dday.ui.toFormInput
 
-/** 열려 있는 추가/수정/제거 확인/색상 선택 창. null이면 창이 닫힌 상태. */
+/** 열려 있는 창. null이면 창이 닫힌 상태. */
 private sealed interface DialogState {
     data object Add : DialogState
     data class Edit(val event: DDayEvent) : DialogState
     data class Delete(val event: DDayEvent) : DialogState
     data object Palette : DialogState
+    /** 태그 창(필터 + 태그 목록) */
+    data object Tags : DialogState
+    /** 태그 추가([tag] == null) / 수정. 닫으면 태그 창으로 돌아간다. */
+    data class TagEdit(val tag: Tag?) : DialogState
 }
 
 @Composable
 fun App(
     repository: EventRepository,
+    tagRepository: TagRepository,
     lunarConverter: LunarConverter,
     settings: SettingsStore,
     appVersion: String = "",
@@ -39,7 +48,7 @@ fun App(
     val palette by settings.palette.collectAsStateWithLifecycle()
 
     DDayTheme(palette = palette) {
-        val viewModel = viewModel { EventListViewModel(repository, DDayCalculator(lunarConverter)) }
+        val viewModel = viewModel { EventListViewModel(repository, tagRepository, DDayCalculator(lunarConverter)) }
         val state by viewModel.state.collectAsStateWithLifecycle()
         var dialog by remember { mutableStateOf<DialogState?>(null) }
 
@@ -50,15 +59,18 @@ fun App(
             onEditClick = { dialog = DialogState.Edit(it) },
             onDeleteClick = { dialog = DialogState.Delete(it) },
             onPaletteClick = { dialog = DialogState.Palette },
+            onTagClick = { dialog = DialogState.Tags },
         )
 
         when (val d = dialog) {
             null -> Unit
             DialogState.Add -> EventEditDialog(
                 editing = null,
-                initial = newFormInput(state.today),
+                // 태그로 걸러 보는 중이면 새 일정에 그 태그를 미리 골라 둔다.
+                initial = newFormInput(state.today).copy(tagId = state.filterTag?.id),
                 today = state.today,
                 converter = lunarConverter,
+                tags = state.tags,
                 onSave = { viewModel.add(it); dialog = null },
                 onDismiss = { dialog = null },
             )
@@ -67,6 +79,7 @@ fun App(
                 initial = d.event.toFormInput(),
                 today = state.today,
                 converter = lunarConverter,
+                tags = state.tags,
                 onSave = { viewModel.update(it); dialog = null },
                 onDismiss = { dialog = null },
             )
@@ -79,6 +92,24 @@ fun App(
                 selected = palette,
                 onSelect = settings::setPalette, // 누르면 바로 적용(창은 열어 둠)
                 onDismiss = { dialog = null },
+            )
+            DialogState.Tags -> TagListDialog(
+                tags = state.tags,
+                filterTagId = state.filterTag?.id,
+                onFilter = { viewModel.setFilter(it); dialog = null },
+                onEdit = { dialog = DialogState.TagEdit(it) },
+                onAdd = { dialog = DialogState.TagEdit(null) },
+                onDismiss = { dialog = null },
+            )
+            is DialogState.TagEdit -> TagEditDialog(
+                editing = d.tag,
+                existing = state.tags,
+                onSave = {
+                    if (d.tag == null) viewModel.addTag(it) else viewModel.updateTag(it)
+                    dialog = DialogState.Tags
+                },
+                onDelete = { viewModel.deleteTag(it.id); dialog = DialogState.Tags },
+                onDismiss = { dialog = DialogState.Tags },
             )
         }
     }

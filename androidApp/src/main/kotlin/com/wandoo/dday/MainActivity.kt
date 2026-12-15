@@ -24,6 +24,10 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             container.repository.observeEvents().drop(1).collect { DDayWidget().updateAll(applicationContext) }
         }
+        // 태그 아이콘을 바꾸거나 태그를 지우면 위젯의 제목 앞 아이콘도 바뀐다.
+        lifecycleScope.launch {
+            container.tagRepository.observeTags().drop(1).collect { DDayWidget().updateAll(applicationContext) }
+        }
         // 색상 팔레트를 바꿔도 위젯 색을 다시 칠한다.
         lifecycleScope.launch {
             container.settings.palette.drop(1).collect { DDayWidget().updateAll(applicationContext) }
@@ -32,6 +36,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             App(
                 repository = container.repository,
+                tagRepository = container.tagRepository,
                 lunarConverter = container.lunarConverter,
                 settings = container.settings,
                 appVersion = version,

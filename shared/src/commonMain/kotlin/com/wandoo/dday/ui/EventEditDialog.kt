@@ -14,6 +14,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -35,6 +41,7 @@ import com.wandoo.dday.domain.LunarConverter
 import com.wandoo.dday.domain.RemovalPolicy
 import com.wandoo.dday.domain.RepeatDisplay
 import com.wandoo.dday.domain.RepeatType
+import com.wandoo.dday.domain.Tag
 import kotlinx.datetime.LocalDate
 
 /** 반복 종류의 큰 분류. 화면 맨 위 줄의 버튼들이다. */
@@ -68,6 +75,7 @@ fun EventEditDialog(
     initial: FormInput,
     today: LocalDate,
     converter: LunarConverter,
+    tags: List<Tag>,
     onSave: (DDayEvent) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -102,6 +110,19 @@ fun EventEditDialog(
                     input.memo, { input = input.copy(memo = it) },
                     label = { Text("메모") }, minLines = 2, modifier = Modifier.fillMaxWidth(),
                 )
+
+                // ── 태그 (선택) ──
+                Label("태그")
+                if (tags.isEmpty()) {
+                    Text(
+                        "목록 화면 왼쪽 위 '태그'에서 태그를 만들 수 있습니다.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    // 태그가 많아도 한 줄을 차지하도록 펼침 목록(드롭다운)으로 고른다.
+                    TagDropdown(tags, input.tagId) { input = input.copy(tagId = it) }
+                }
 
                 // ── 반복 종류 ──
                 Label("반복")
@@ -220,6 +241,33 @@ fun EventEditDialog(
                         }
                     }) { Text(if (editing == null) "추가" else "수정") }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * 태그 펼침 목록. 누르면 "없음"과 태그들이 아래로 펼쳐진다(많으면 목록 안에서 스크롤).
+ * 지워진 태그가 붙어 있던 일정은 "없음"으로 보인다.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TagDropdown(tags: List<Tag>, selectedId: Long?, onSelect: (Long?) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    val selected = tags.firstOrNull { it.id == selectedId }
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            value = selected?.label() ?: "없음",
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(text = { Text("없음") }, onClick = { onSelect(null); expanded = false })
+            tags.forEach { t ->
+                DropdownMenuItem(text = { Text(t.label()) }, onClick = { onSelect(t.id); expanded = false })
             }
         }
     }

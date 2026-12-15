@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
@@ -32,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wandoo.dday.domain.CalendarType
@@ -63,11 +66,25 @@ fun EventListScreen(
     onEditClick: (DDayEvent) -> Unit,
     onDeleteClick: (DDayEvent) -> Unit,
     onPaletteClick: () -> Unit,
+    onTagClick: () -> Unit,
 ) {
     Scaffold(
         topBar = {
-            // 맨 위: 가운데에 작은 앱 버전, 오른쪽에 색상 버튼. 상태 표시줄(시계/배터리)과 겹치지 않게 그만큼 내린다.
+            // 맨 위: 왼쪽 태그 버튼, 가운데 작은 앱 버전, 오른쪽 색상 버튼. 상태 표시줄(시계/배터리)과 겹치지 않게 그만큼 내린다.
             Box(Modifier.fillMaxWidth().statusBarsPadding()) {
+                // 필터 중이면 버튼에 그 태그를 보여 준다(걸러 보는 중임을 알 수 있게).
+                val filter = state.filterTag
+                if (filter == null) {
+                    TextButton(onClick = onTagClick, modifier = Modifier.align(Alignment.CenterStart)) { Text("태그") }
+                } else {
+                    FilledTonalButton(
+                        onClick = onTagClick,
+                        // 가운데 버전 글자와 겹치지 않도록 폭을 제한하고, 길면 말줄임
+                        modifier = Modifier.align(Alignment.CenterStart).padding(start = 8.dp).widthIn(max = 140.dp),
+                    ) {
+                        Text(filter.label(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
                 if (appVersion.isNotEmpty()) {
                     Text(
                         "v$appVersion",
@@ -87,12 +104,16 @@ fun EventListScreen(
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             if (state.loaded && state.rows.isEmpty()) {
                 Text(
-                    "일정이 없습니다.\n오른쪽 아래 + 버튼으로 추가하세요.",
+                    if (state.filterTag != null) "이 태그의 일정이 없습니다."
+                    else "일정이 없습니다.\n오른쪽 아래 + 버튼으로 추가하세요.",
                     modifier = Modifier.align(Alignment.Center),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                EventList(state, maxHeightDp = maxHeight.value, onEditClick, onDeleteClick)
+                // 필터를 바꾸면 목록을 새로 만들어, 처음 열 때처럼 가장 가까운 일정을 가운데로 맞춘다.
+                key(state.filterTag?.id) {
+                    EventList(state, maxHeightDp = maxHeight.value, onEditClick, onDeleteClick)
+                }
             }
         }
     }
@@ -156,6 +177,7 @@ private fun EventList(
                 val distance = if (focusedIndex < 0) 0 else abs(index - focusedIndex)
                 EventItem(
                     row = row,
+                    title = titleWithIcon(row.event.title, state.tagOf(row.event)),
                     focused = focused,
                     expanded = row.key == expandedKey,
                     distance = distance,
@@ -209,6 +231,7 @@ private suspend fun LazyListState.centerOn(key: String, index: Int, animate: Boo
 @Composable
 private fun EventItem(
     row: EventRow,
+    title: String,
     focused: Boolean,
     expanded: Boolean,
     distance: Int,
@@ -236,7 +259,7 @@ private fun EventItem(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(row.date.format(), style = MaterialTheme.typography.bodySmall)
-                    Text(event.title, style = MaterialTheme.typography.titleMedium)
+                    Text(title, style = MaterialTheme.typography.titleMedium) // 태그 아이콘 + 제목
                     // 보조 설명: 반복 규칙(예: "매달 마지막 날") 또는 음력 일회성 일정의 음력 날짜
                     val lunar = event.lunarDate
                     val sub = event.repeat.describe()

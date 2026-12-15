@@ -36,6 +36,8 @@ data class FormInput(
     val interval: String = "1",
     val removalPolicy: RemovalPolicy = RemovalPolicy.NEVER,
     val repeatDisplay: RepeatDisplay = RepeatDisplay.NEAREST_ONLY,
+    /** 고른 태그. null이면 태그 없음. */
+    val tagId: Long? = null,
 )
 
 sealed interface FormResult {
@@ -65,6 +67,7 @@ fun DDayEvent.toFormInput(): FormInput {
         calendarType = calendarType,
         removalPolicy = removalPolicy,
         repeatDisplay = repeatDisplay,
+        tagId = tagId,
     ).withDefaultsFrom(baseDate)
 
     val lunar = lunarDate
@@ -200,6 +203,7 @@ private fun FormInput.buildEvent(id: Long, converter: LunarConverter): FormResul
             removalPolicy = removalPolicy,
             repeat = rule,
             repeatDisplay = repeatDisplay,
+            tagId = tagId,
         )
     )
 }
