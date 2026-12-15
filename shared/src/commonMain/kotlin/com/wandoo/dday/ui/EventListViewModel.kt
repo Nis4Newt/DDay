@@ -3,12 +3,15 @@ package com.wandoo.dday.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wandoo.dday.data.EventRepository
+import com.wandoo.dday.data.TagRepository
 import com.wandoo.dday.domain.DDayCalculator
 import com.wandoo.dday.domain.DDayEvent
 import com.wandoo.dday.domain.LunarDate
 import com.wandoo.dday.domain.RepeatType
+import com.wandoo.dday.domain.Tag
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -62,23 +65,66 @@ private fun actualLunarIfDifferent(e: DDayEvent, date: LocalDate, calculator: DD
 data class ListState(
     val loaded: Boolean = false,
     val today: LocalDate,
+    /** 화면에 보이는 줄(필터가 있으면 그 태그의 일정만). */
     val rows: List<EventRow> = emptyList(),
     /** 처음 열 때 포커스할 줄: 오늘 이후 가장 가까운 일정. 모두 과거면 마지막 줄. */
     val initialFocusIndex: Int = 0,
-)
+    /** 전체 태그(만든 순서). */
+    val tags: List<Tag> = emptyList(),
+    /** 지금 걸러 보고 있는 태그. null이면 전체. */
+    val filterTag: Tag? = null,
+) {
+    private val tagsById: Map<Long, Tag> by lazy { tags.associateBy { it.id } }
+
+    /** 일정에 붙은 태그. 없거나 지워진 태그면 null. */
+    fun tagOf(event: DDayEvent): Tag? = event.tagId?.let { tagsById[it] }
+}
+
+/** [tagId] 태그가 붙은 일정만 남긴다. null이면 그대로. */
+fun filterByTag(events: List<DDayEvent>, tagId: Long?): List<DDayEvent> =
+    if (tagId == null) events else events.filter { it.tagId == tagId }
+
+/** 제목 앞에 태그 아이콘을 붙인다(아이콘이 없으면 제목 그대로). 목록과 위젯이 함께 쓴다. */
+fun titleWithIcon(title: String, tag: Tag?): String =
+    if (tag == null || tag.icon.isEmpty()) title else "${tag.icon} $title"
 
 /**
  * 화면의 상태를 들고 있는 ViewModel. 화면이 회전해도 유지되고, 화면 코드는 계산 로직을 몰라도 된다.
  */
 class EventListViewModel(
     private val repository: EventRepository,
+    private val tagRepository: TagRepository,
     private val calculator: DDayCalculator,
 ) : ViewModel() {
 
-    // 저장된 일정이 바뀌거나 날짜가 바뀌면(자정) 목록을 다시 계산한다.
-    val state: StateFlow<ListState> = combine(repository.observeEvents(), todayFlow()) { events, today ->
-        buildState(events, today)
+    /** 걸러 볼 태그 id. 저장하지 않으므로 앱을 다시 켜면 전체로 돌아온다. */
+    private val filterTagId = MutableStateFlow<Long?>(null)
+
+    // 일정/태그/필터가 바뀌거나 날짜가 바뀌면(자정) 목록을 다시 계산한다.
+    val state: StateFlow<ListState> = combine(
+        repository.observeEvents(), tagRepository.observeTags(), todayFlow(), filterTagId,
+    ) { events, tags, today, filterId ->
+        buildState(events, tags, today, filterId)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListState(today = today()))
+
+    fun setFilter(tagId: Long?) {
+        filterTagId.value = tagId
+    }
+
+    fun addTag(tag: Tag) {
+        // 화면에서 막지만, 혹시 넘어와도 최대 개수를 넘기지 않는다.
+        if (!canAddTag(state.value.tags.size)) return
+        viewModelScope.launch { tagRepository.add(tag) }
+    }
+
+    fun updateTag(tag: Tag) {
+        viewModelScope.launch { tagRepository.update(tag) }
+    }
+
+    fun deleteTag(id: Long) {
+        if (filterTagId.value == id) filterTagId.value = null
+        viewModelScope.launch { tagRepository.delete(id) }
+    }
 
     fun add(event: DDayEvent) {
         viewModelScope.launch { repository.add(event) }
@@ -92,14 +138,19 @@ class EventListViewModel(
         viewModelScope.launch { repository.delete(id) }
     }
 
-    private fun buildState(events: List<DDayEvent>, today: LocalDate): ListState {
+    private fun buildState(events: List<DDayEvent>, tags: List<Tag>, today: LocalDate, filterId: Long?): ListState {
+        // 제거 시점이 지난 일정은 필터와 상관없이 DB에서 지운다. 지우면 목록이 자동으로 다시 흘러온다.
         val (expired, alive) = events.partition { calculator.shouldRemove(it, today) }
-        // 제거 시점이 지난 일정은 DB에서 지운다. 지우면 목록이 자동으로 다시 흘러온다.
         expired.forEach { delete(it.id) }
 
-        val rows = buildEventRows(alive, today, calculator)
+        // 걸러 보던 태그가 지워졌으면 전체로 본다.
+        val filterTag = filterId?.let { id -> tags.firstOrNull { it.id == id } }
+        val rows = buildEventRows(filterByTag(alive, filterTag?.id), today, calculator)
         val focus = rows.indexOfFirst { it.days >= 0 }.let { if (it >= 0) it else rows.lastIndex.coerceAtLeast(0) }
-        return ListState(loaded = true, today = today, rows = rows, initialFocusIndex = focus)
+        return ListState(
+            loaded = true, today = today, rows = rows, initialFocusIndex = focus,
+            tags = tags, filterTag = filterTag,
+        )
     }
 
     /** 오늘 날짜를 내보내고, 다음 자정이 지나면 새 날짜를 다시 내보낸다. */
