@@ -118,6 +118,30 @@ class EventFormTest {
     }
 
     @Test
+    fun editFormFillsUnusedRuleFieldsFromStartDate() {
+        val today = LocalDate(2026, 12, 10)
+        // 시작일 2026-05-14 (목요일, 그 달 둘째 주)
+        fun saved(i: FormInput) = (i.toEvent(1, FakeLunar) as FormResult.Success).event.toFormInput()
+
+        // 매주 화요일 일정을 수정하면서 매달 n일로 바꾸면, 일 칸은 저장된 기본값 1이 아니라 시작일의 14
+        val weekly = saved(input(d = "14").copy(repeatType = RepeatType.WEEKLY, weekday = 2))
+        assertEquals(2, weekly.weekday)
+        assertEquals("14", weekly.ruleDay)
+        assertEquals("14", weekly.selectRepeatType(RepeatType.MONTHLY_DAY, today, FakeLunar).ruleDay)
+
+        // 매달 20일 일정을 매주로 바꾸면 요일은 저장된 기본값(월요일)이 아니라 시작일의 목요일
+        val monthly = saved(input(d = "14").copy(repeatType = RepeatType.MONTHLY_DAY, ruleDay = "20"))
+        assertEquals("20", monthly.ruleDay)
+        assertEquals(4, monthly.weekday)
+        assertEquals(2, monthly.nth)
+
+        // 음력 매년(음력 3월 7일) 일정을 매달 n일로 바꾸면 일 칸은 음력 일이 아니라 시작일의 일
+        val lunarYearly = saved(input(d = "14").copy(repeatType = RepeatType.LUNAR_YEARLY, ruleMonth = "3", ruleDay = "7"))
+        assertEquals("7", lunarYearly.ruleDay)
+        assertEquals("14", lunarYearly.selectRepeatType(RepeatType.MONTHLY_DAY, today, FakeLunar).ruleDay)
+    }
+
+    @Test
     fun calendarButtonOnlyForSolarDates() {
         assertEquals(true, input().usesSolarDate)
         assertEquals(false, input().copy(calendarType = CalendarType.LUNAR).usesSolarDate)
