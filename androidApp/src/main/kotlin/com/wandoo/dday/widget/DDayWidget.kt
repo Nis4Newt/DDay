@@ -44,6 +44,7 @@ import com.wandoo.dday.ui.EventRow
 import com.wandoo.dday.ui.ThemePalette
 import com.wandoo.dday.ui.widgetColors
 import com.wandoo.dday.ui.buildEventRows
+import com.wandoo.dday.ui.titleWithIcon
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
@@ -72,19 +73,26 @@ class DDayWidget : GlanceAppWidget() {
         }
     }
 
-    private suspend fun loadUpcomingRows(context: Context): List<EventRow> {
+    private suspend fun loadUpcomingRows(context: Context): List<WidgetRowData> {
         val container = AndroidAppContainer.get(context)
         val calculator = DDayCalculator(container.lunarConverter)
         val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
         val events = container.repository.observeEvents().first().filterNot { calculator.shouldRemove(it, today) }
+        val tags = container.tagRepository.observeTags().first().associateBy { it.id }
         // 위젯은 처음 위치를 정할 수 없으므로(항상 맨 위에서 시작), 지난 일정은 빼고 가까운 일정부터 보여 준다.
-        return buildEventRows(events, today, calculator).filter { it.days >= 0 }.take(MAX_ROWS)
+        // 태그 필터는 앱 목록에만 적용하고, 위젯은 모든 일정을 보여 준다.
+        return buildEventRows(events, today, calculator).filter { it.days >= 0 }.take(MAX_ROWS).map { row ->
+            WidgetRowData(row, titleWithIcon(row.event.title, row.event.tagId?.let { tags[it] }))
+        }
     }
 
     private companion object {
         const val MAX_ROWS = 50
     }
 }
+
+/** 위젯 한 줄: 목록 줄 + 화면에 보일 제목(태그 아이콘 포함). */
+private class WidgetRowData(val row: EventRow, val title: String)
 
 /**
  * 위젯 색 (밝은 테마 / 어두운 테마). 앱에서 고른 색상 팔레트에서 가져온다.
@@ -114,7 +122,7 @@ private class WidgetColors(
 }
 
 @Composable
-private fun WidgetContent(rows: List<EventRow>, colors: WidgetColors) {
+private fun WidgetContent(rows: List<WidgetRowData>, colors: WidgetColors) {
     val openApp = actionStartActivity<MainActivity>()
     // 가장자리 흐림 그림(배경색 → 투명)을 팔레트 배경색으로 물들여 배경과 맞춘다.
     val fadeTint = ColorFilter.tint(colors.bg)
@@ -136,7 +144,7 @@ private fun WidgetContent(rows: List<EventRow>, colors: WidgetColors) {
             LazyColumn(GlanceModifier.fillMaxSize()) {
                 // 첫/마지막 줄도 흐린 가장자리에서 벗어나 선명하게 보일 수 있도록 위아래 여백
                 item { Spacer(GlanceModifier.height(FADE_HEIGHT)) }
-                items(rows, itemId = { it.key.hashCode().toLong() }) { row -> WidgetRow(row, openApp, colors) }
+                items(rows, itemId = { it.row.key.hashCode().toLong() }) { item -> WidgetRow(item.row, item.title, openApp, colors) }
                 item { Spacer(GlanceModifier.height(FADE_HEIGHT)) }
             }
             // 위아래 가장자리를 배경색으로 점점 덮어, 가운데에서 멀수록 흐려 보이게 한다(목록 위에 고정된 덮개).
@@ -161,14 +169,14 @@ private fun WidgetContent(rows: List<EventRow>, colors: WidgetColors) {
 }
 
 @Composable
-private fun WidgetRow(row: EventRow, onClick: Action, colors: WidgetColors) {
+private fun WidgetRow(row: EventRow, title: String, onClick: Action, colors: WidgetColors) {
     Row(
         GlanceModifier.fillMaxWidth().padding(horizontal = ROW_SIDE_PADDING, vertical = 6.dp).clickable(onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(GlanceModifier.defaultWeight()) {
             Text(
-                row.event.title,
+                title, // 태그 아이콘 + 제목
                 style = TextStyle(color = colors.text, fontSize = 14.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1,
             )
