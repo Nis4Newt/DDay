@@ -40,8 +40,8 @@ kotlin {
     }
     sourceSets {
         androidMain.dependencies {
-            implementation(libs.compose.uiToolingPreview)
-            implementation(libs.compose.uiTooling)
+            // 미리보기(Preview) 도구 ui-tooling은 여기 넣지 않는다. implementation으로 넣으면 출시 앱에도 들어간다.
+            // 앱 모듈(androidApp)의 debugImplementation으로 디버그 빌드에만 들어간다. (#8)
             // Android 메인(UI) 스레드용 코루틴. ViewModel의 viewModelScope가 사용한다.
             implementation(libs.kotlinx.coroutines.android)
         }
