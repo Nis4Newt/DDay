@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 이하의 자동 백업(Google 드라이브) 대상. Android 12 이상은 data_extraction_rules.xml을 쓴다.
+     include를 적으면 적은 파일만 백업된다. 두 파일의 목록은 같게 유지한다.
+     - dday.db, dday.db-wal: 일정과 태그 DB. 아직 DB 본 파일에 합쳐지지 않은 최근 변경이 -wal에 있으므로 함께 백업한다.
+       -shm은 -wal의 색인일 뿐이고 열 때 새로 만들어지므로 넣지 않는다.
+     - settings.xml: 색상 팔레트 같은 설정 (AndroidSettingsStore)
+     위젯 상태(Glance)는 넣지 않는다. 위젯 번호가 기기마다 달라 새 폰에서는 쓸모가 없다. -->
+<full-backup-content>
+    <include domain="database" path="dday.db" />
+    <include domain="database" path="dday.db-wal" />
+    <include domain="sharedpref" path="settings.xml" />
+</full-backup-content>
