@@ -44,6 +44,7 @@ internal fun DDayEvent.toEntity() = EventEntity(
     repeatWeekday = repeat.weekday,
     repeatIsLeap = repeat.isLeapMonth,
     repeatDisplay = repeatDisplay.name,
+    tagId = tagId,
 )
 
 internal fun EventEntity.toDomain(): DDayEvent {
@@ -68,5 +69,6 @@ internal fun EventEntity.toDomain(): DDayEvent {
             isLeapMonth = repeatIsLeap,
         ),
         repeatDisplay = RepeatDisplay.valueOf(repeatDisplay),
+        tagId = tagId,
     )
 }

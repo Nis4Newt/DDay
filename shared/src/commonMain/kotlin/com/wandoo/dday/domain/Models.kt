@@ -89,4 +89,13 @@ data class DDayEvent(
     val removalPolicy: RemovalPolicy = RemovalPolicy.NEVER,
     val repeat: RepeatRule = RepeatRule(),
     val repeatDisplay: RepeatDisplay = RepeatDisplay.NEAREST_ONLY,
+    /** 붙인 태그([Tag.id]). 없으면 null. */
+    val tagId: Long? = null,
+)
+
+/** 일정 분류. [icon]은 이모지 한 개(없으면 빈 문자열). */
+data class Tag(
+    val id: Long = 0,
+    val name: String,
+    val icon: String = "",
 )

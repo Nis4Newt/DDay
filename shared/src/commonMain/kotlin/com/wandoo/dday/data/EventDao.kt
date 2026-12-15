@@ -21,4 +21,8 @@ interface EventDao {
 
     @Query("DELETE FROM events WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    /** 태그를 지우기 전에, 그 태그를 쓰던 일정에서 태그만 뗀다. */
+    @Query("UPDATE events SET tagId = NULL WHERE tagId = :tagId")
+    suspend fun clearTag(tagId: Long)
 }

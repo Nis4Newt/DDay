@@ -1,5 +1,6 @@
 package com.wandoo.dday.data
 
+import androidx.room.AutoMigration
 import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
@@ -7,10 +8,18 @@ import androidx.room.RoomDatabaseConstructor
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import kotlinx.coroutines.Dispatchers
 
-@Database(entities = [EventEntity::class], version = 2)
+@Database(
+    entities = [EventEntity::class, TagEntity::class],
+    version = 3,
+    autoMigrations = [
+        // 2 → 3: 태그 테이블과 events.tagId 칸 추가(기존 일정은 태그 없음)
+        AutoMigration(from = 2, to = 3),
+    ],
+)
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun eventDao(): EventDao
+    abstract fun tagDao(): TagDao
 }
 
 // 실제 구현(actual)은 Room 코드 생성기(KSP)가 만들어 준다. 직접 작성하지 않는다.

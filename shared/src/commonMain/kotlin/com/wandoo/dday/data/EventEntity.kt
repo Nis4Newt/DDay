@@ -31,4 +31,6 @@ data class EventEntity(
     val repeatWeekday: Int,
     val repeatIsLeap: Boolean,
     val repeatDisplay: String,
+    /** 붙인 태그(tags.id). 없으면 null. DB 버전 3에서 추가. */
+    val tagId: Long? = null,
 )

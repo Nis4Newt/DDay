@@ -4,6 +4,7 @@ import android.content.Context
 import com.wandoo.dday.data.AndroidSettingsStore
 import com.wandoo.dday.data.EventRepository
 import com.wandoo.dday.data.SettingsStore
+import com.wandoo.dday.data.TagRepository
 import com.wandoo.dday.data.createAppDatabase
 import com.wandoo.dday.domain.AndroidLunarConverter
 import com.wandoo.dday.domain.LunarConverter
@@ -13,7 +14,9 @@ import com.wandoo.dday.domain.LunarConverter
  * 화면 회전 등으로 Activity가 다시 만들어져도 DB 연결이 중복 생성되지 않게 한다.
  */
 class AndroidAppContainer private constructor(context: Context) {
-    val repository: EventRepository = EventRepository(createAppDatabase(context).eventDao())
+    private val database = createAppDatabase(context)
+    val repository: EventRepository = EventRepository(database.eventDao())
+    val tagRepository: TagRepository = TagRepository(database.tagDao(), database.eventDao())
     val lunarConverter: LunarConverter = AndroidLunarConverter()
     val settings: SettingsStore = AndroidSettingsStore(context)
 
