@@ -25,6 +25,7 @@
 ## 관련 문서
 
 - [README.md](../README.md): 기능 요구사항 요약
+- [bugs/README.md](../bugs/README.md): 버그 리포트 (심각도별 폴더, 버그 하나당 문서 하나)
 - [docs/manual-test-checklist.md](../docs/manual-test-checklist.md): 앱에서 직접 확인하는 수동 테스트 목록
 - [CLAUDE.md](../CLAUDE.md): 개발 메모 (Claude Code용, 영어)
 
