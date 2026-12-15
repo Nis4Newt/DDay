@@ -14,6 +14,12 @@ A simple local D-Day (countdown/count-up) app. The basic D-Day features (list, a
 
 The user is not experienced with Android development. They want me to decide the implementation structure myself, and to explain the relevant Android/KMP concepts briefly when I work on them (Room, ViewModel, navigation, etc.). Feature requirements live in `README.md`. Planning/design docs (Korean) live in `planning/`: `index.md` lists them and keeps the version history, with one doc per feature area. When a feature, rule or decision changes, update the matching `planning/` doc (and the version table in `index.md`) along with the code. Known bugs (Korean) live in `bugs/`: one doc per bug in `high/`, `medium/` or `low/`, listed in `bugs/README.md`; when fixing one, mark it 해결 with the version and commit instead of deleting it. Open bugs are also GitHub issues (`[BUG-번호] 제목`, labels `severity:high|medium|low` + `bug`/`enhancement`/`documentation`); the issue number is in each doc and the README table. Fix a bug on a branch `fix/bug-번호-요약` from `main` and open a PR whose body has `Closes #이슈번호` (pushing the branch still needs the user's go-ahead).
 
+Features, improvements and additions follow the same issue → branch → PR flow (no local doc folder; the spec stays in `planning/`):
+1. Open a GitHub issue first, in Korean: title = what to build, body = the user's request, the planned approach, and which `planning/` doc changes. Labels: `enhancement` (new feature or improvement) or `documentation`.
+2. Branch from `main`: `feat/이슈번호-요약` (e.g. `feat/12-tag-sort`).
+3. Implement, bump the version, update `planning/`, commit in steps as usual.
+4. Open a PR with `Closes #이슈번호` once the user has checked it and says to push. Never push the branch on my own.
+
 ## Build & test
 
 Run from the repo root with the PowerShell tool. **Unverified**: these task names are inferred from the Gradle config and have not been run yet. Fix them here once confirmed.
