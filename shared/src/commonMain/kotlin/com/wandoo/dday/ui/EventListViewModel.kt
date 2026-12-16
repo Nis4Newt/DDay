@@ -36,7 +36,9 @@ data class ListState(
     /** 구간 앞/뒤에 아직 펼치지 않은 회차가 있는지. 화면이 위/아래 끝에 가까워졌을 때 더 불러올지 정한다. */
     val canLoadEarlier: Boolean = false,
     val canLoadLater: Boolean = false,
-    /** 처음 열 때 포커스할 줄: 오늘 이후 가장 가까운 일정. 모두 과거면 마지막 줄. */
+    /** 처음 열 때의 구간인지. 이때만 [initialFocusIndex]가 "오늘 기준 가장 가까운 일정"이다. */
+    val atHome: Boolean = true,
+    /** 처음 열 때(그리고 홈 버튼) 포커스할 줄: 오늘 이후 가장 가까운 일정. 모두 과거면 마지막 줄. [atHome]일 때만 뜻이 있다. */
     val initialFocusIndex: Int = 0,
     /** 전체 태그(만든 순서). */
     val tags: List<Tag> = emptyList(),
@@ -87,23 +89,23 @@ class EventListViewModel(
         window.value = null // 필터를 바꾸면 처음 열 때처럼 오늘 앞뒤로 다시 펼친다.
     }
 
-    /** 목록 위쪽 끝에 가까워지면: 더 이전 회차를 펼친다. */
+    /** 목록 위쪽 끝에 가까워지면: 더 이전 회차를 펼치고, ROW_MAX를 넘으면 아래쪽(먼 미래) 줄을 버린다. */
     fun loadEarlier() {
         val s = state.value
-        s.window.extendEarlier(shownEvents, s.today, calculator)?.let { window.value = it }
+        val wider = s.window.extendEarlier(shownEvents, s.today, calculator) ?: return
+        window.value = wider.trimmed(shownEvents, s.today, calculator, keepLater = false)
     }
 
-    /** 목록 아래쪽 끝에 가까워지면: 더 이후 회차를 펼친다. */
+    /** 목록 아래쪽 끝에 가까워지면: 더 이후 회차를 펼치고, ROW_MAX를 넘으면 위쪽(먼 과거) 줄을 버린다. */
     fun loadLater() {
         val s = state.value
-        s.window.extendLater(shownEvents, s.today, calculator)?.let { window.value = it }
+        val wider = s.window.extendLater(shownEvents, s.today, calculator) ?: return
+        window.value = wider.trimmed(shownEvents, s.today, calculator, keepLater = true)
     }
 
-    /** 추가/수정한 일정이 지금 구간 밖이어도 목록에 보이도록, 그 일정의 가장 가까운 날짜까지 구간을 넓힌다. */
-    private fun revealEvent(event: DDayEvent) {
-        val s = state.value
-        val date = calculator.nextOccurrence(event, s.today) ?: return
-        window.value = s.window.include(date)
+    /** 홈 버튼: 처음 열 때의 구간(오늘 앞뒤로 ROW_PAGE줄)으로 되돌린다. 멀리 스크롤해 오늘 근처 줄을 버렸어도 다시 만든다. */
+    fun goHome() {
+        window.value = null
     }
 
     fun addTag(tag: Tag) {
@@ -122,12 +124,10 @@ class EventListViewModel(
     }
 
     fun add(event: DDayEvent) {
-        revealEvent(event)
         viewModelScope.launch { repository.add(event) }
     }
 
     fun update(event: DDayEvent) {
-        revealEvent(event)
         viewModelScope.launch { repository.update(event) }
     }
 
@@ -146,12 +146,12 @@ class EventListViewModel(
         val filterTag = filterId?.let { id -> tags.firstOrNull { it.id == id } }
         val shown = filterByTag(alive, filterTag?.id)
         shownEvents = shown
-        // 오늘은 항상 구간 안에 둔다(자정이 지나 오늘이 구간 밖으로 나가도 포커스할 줄이 있게).
-        val w = (scrolled ?: initialWindow(shown, today, calculator)).include(today)
+        // 스크롤로 옮겨 간 구간에는 오늘이 없을 수 있다(줄을 버렸으므로). 홈 버튼은 goHome으로 처음 구간을 다시 만든다.
+        val w = scrolled ?: initialWindow(shown, today, calculator)
         val rows = buildEventRows(shown, today, w, calculator)
         val focus = rows.indexOfFirst { it.days >= 0 }.let { if (it >= 0) it else rows.lastIndex.coerceAtLeast(0) }
         return ListState(
-            loaded = true, today = today, rows = rows, window = w,
+            loaded = true, today = today, rows = rows, window = w, atHome = scrolled == null,
             canLoadEarlier = w.hasEarlier(shown, today, calculator),
             canLoadLater = w.hasLater(shown, today, calculator),
             initialFocusIndex = focus, tags = tags, filterTag = filterTag,

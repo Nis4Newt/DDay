@@ -70,6 +70,7 @@ fun EventListScreen(
     onTagClick: () -> Unit,
     onLoadEarlier: () -> Unit,
     onLoadLater: () -> Unit,
+    onHome: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -115,7 +116,7 @@ fun EventListScreen(
             } else {
                 // 필터를 바꾸면 목록을 새로 만들어, 처음 열 때처럼 가장 가까운 일정을 가운데로 맞춘다.
                 key(state.filterTag?.id) {
-                    EventList(state, maxHeightDp = maxHeight.value, onEditClick, onDeleteClick, onLoadEarlier, onLoadLater)
+                    EventList(state, maxHeightDp = maxHeight.value, onEditClick, onDeleteClick, onLoadEarlier, onLoadLater, onHome)
                 }
             }
         }
@@ -130,6 +131,7 @@ private fun EventList(
     onDeleteClick: (DDayEvent) -> Unit,
     onLoadEarlier: () -> Unit,
     onLoadLater: () -> Unit,
+    onHome: () -> Unit,
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -153,8 +155,17 @@ private fun EventList(
         }
     }
 
-    // 무한 스크롤: 목록에는 펼친 구간의 줄만 있고, 위/아래 끝에서 LOAD_MARGIN줄 안으로 들어오면 그쪽으로 더 펼친다.
-    // 앞쪽에 줄이 붙어도 LazyColumn은 줄 key로 보던 위치를 지킨다. 화면에 그려지는 줄은 원래 보이는 것뿐이다.
+    // 홈 버튼: 구간을 처음 상태로 되돌리고(ViewModel), 그 목록이 오면 가장 가까운 일정을 가운데로 맞춘다.
+    var homeRequested by remember { mutableStateOf(false) }
+    LaunchedEffect(homeRequested, state.atHome, state.rows) {
+        if (homeRequested && state.atHome && state.rows.isNotEmpty()) {
+            listState.centerOn(state.rows[state.initialFocusIndex].key, state.initialFocusIndex)
+            homeRequested = false
+        }
+    }
+
+    // 무한 스크롤: 목록에는 펼친 구간의 줄(최대 ROW_MAX)만 있고, 위/아래 끝에서 LOAD_MARGIN줄 안으로 들어오면
+    // 그쪽으로 더 펼치고 반대쪽 먼 줄은 버린다. 앞쪽에 줄이 붙거나 빠져도 LazyColumn은 줄 key로 보던 위치를 지킨다.
     val latestState by rememberUpdatedState(state)
     LaunchedEffect(listState) {
         snapshotFlow {
@@ -163,7 +174,8 @@ private fun EventList(
         }
             .distinctUntilChanged()
             .collect { (first, last, total) ->
-                if (!initialized || first < 0) return@collect // 처음 가운데 맞추기 전에는 불러오지 않는다.
+                // 처음 가운데 맞추기 전, 홈으로 돌아가는 중에는 불러오지 않는다.
+                if (!initialized || homeRequested || first < 0) return@collect
                 val s = latestState
                 if (first <= LOAD_MARGIN && s.canLoadEarlier) onLoadEarlier()
                 if (last >= total - 1 - LOAD_MARGIN && s.canLoadLater) onLoadLater()
@@ -219,12 +231,12 @@ private fun EventList(
             }
         }
 
-        // 맨 아래 홈 버튼: 오늘 기준 가장 가까운 일정으로 돌아간다.
+        // 맨 아래 홈 버튼: 오늘 기준 가장 가까운 일정으로 돌아간다. 멀리 스크롤해 그 줄을 버렸어도 다시 만든다.
         FilledTonalButton(
             onClick = {
-                val home = state.rows.getOrNull(state.initialFocusIndex) ?: return@FilledTonalButton
                 expandedKey = null
-                scope.launch { listState.centerOn(home.key, state.initialFocusIndex) }
+                homeRequested = true
+                onHome()
             },
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
         ) { Text("홈") }

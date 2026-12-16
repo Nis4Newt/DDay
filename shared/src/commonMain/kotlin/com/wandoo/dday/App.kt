@@ -62,6 +62,7 @@ fun App(
             onTagClick = { dialog = DialogState.Tags },
             onLoadEarlier = viewModel::loadEarlier,
             onLoadLater = viewModel::loadLater,
+            onHome = viewModel::goHome,
         )
 
         when (val d = dialog) {

@@ -31,6 +31,19 @@ data class RowWindow(val from: LocalDate, val to: LocalDate) {
 /** 처음 열 때와 더 불러올 때 펼치는 줄 수(앞뒤 각각). 화면 몇 개 분량. */
 const val ROW_PAGE = 30
 
+/** 목록이 한 번에 갖는 최대 줄 수. 더 펼쳐서 넘으면 지금 보는 곳에서 먼 쪽 줄부터 버린다(다시 스크롤하면 다시 펼침). */
+const val ROW_MAX = 90
+
+/**
+ * 줄이 [ROW_MAX]를 넘으면 잘라낸 구간. [keepLater]면 앞쪽(이른 날짜)을, 아니면 뒤쪽을 버린다.
+ * 날짜 단위로 자르므로, 경계 날짜에 줄이 여러 개면 [ROW_MAX]보다 조금 많을 수 있다.
+ */
+fun RowWindow.trimmed(events: List<DDayEvent>, today: LocalDate, calculator: DDayCalculator, keepLater: Boolean): RowWindow {
+    val rows = buildEventRows(events, today, this, calculator)
+    if (rows.size <= ROW_MAX) return this
+    return if (keepLater) copy(from = rows[rows.size - ROW_MAX].date) else copy(to = rows[ROW_MAX - 1].date)
+}
+
 /** 일정들을 [window] 안의 날짜순 목록 줄로 펼친다. [events]에는 제거 대상이 아닌 일정만 넘긴다. */
 fun buildEventRows(events: List<DDayEvent>, today: LocalDate, window: RowWindow, calculator: DDayCalculator): List<EventRow> =
     events
