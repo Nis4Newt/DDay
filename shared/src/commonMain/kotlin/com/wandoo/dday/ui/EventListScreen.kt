@@ -37,6 +37,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -67,6 +68,8 @@ fun EventListScreen(
     onDeleteClick: (DDayEvent) -> Unit,
     onPaletteClick: () -> Unit,
     onTagClick: () -> Unit,
+    onLoadEarlier: () -> Unit,
+    onLoadLater: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -112,7 +115,7 @@ fun EventListScreen(
             } else {
                 // 필터를 바꾸면 목록을 새로 만들어, 처음 열 때처럼 가장 가까운 일정을 가운데로 맞춘다.
                 key(state.filterTag?.id) {
-                    EventList(state, maxHeightDp = maxHeight.value, onEditClick, onDeleteClick)
+                    EventList(state, maxHeightDp = maxHeight.value, onEditClick, onDeleteClick, onLoadEarlier, onLoadLater)
                 }
             }
         }
@@ -125,6 +128,8 @@ private fun EventList(
     maxHeightDp: Float,
     onEditClick: (DDayEvent) -> Unit,
     onDeleteClick: (DDayEvent) -> Unit,
+    onLoadEarlier: () -> Unit,
+    onLoadLater: () -> Unit,
 ) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -146,6 +151,23 @@ private fun EventList(
             listState.centerOn(state.rows[state.initialFocusIndex].key, state.initialFocusIndex, animate = false)
             initialized = true
         }
+    }
+
+    // 무한 스크롤: 목록에는 펼친 구간의 줄만 있고, 위/아래 끝에서 LOAD_MARGIN줄 안으로 들어오면 그쪽으로 더 펼친다.
+    // 앞쪽에 줄이 붙어도 LazyColumn은 줄 key로 보던 위치를 지킨다. 화면에 그려지는 줄은 원래 보이는 것뿐이다.
+    val latestState by rememberUpdatedState(state)
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            val info = listState.layoutInfo
+            Triple(info.visibleItemsInfo.firstOrNull()?.index ?: -1, info.visibleItemsInfo.lastOrNull()?.index ?: -1, info.totalItemsCount)
+        }
+            .distinctUntilChanged()
+            .collect { (first, last, total) ->
+                if (!initialized || first < 0) return@collect // 처음 가운데 맞추기 전에는 불러오지 않는다.
+                val s = latestState
+                if (first <= LOAD_MARGIN && s.canLoadEarlier) onLoadEarlier()
+                if (last >= total - 1 - LOAD_MARGIN && s.canLoadLater) onLoadLater()
+            }
     }
 
     // 손으로 스크롤하다 멈추면, 가운데에 가장 가까운 줄을 정가운데로 맞춘다.
@@ -208,6 +230,9 @@ private fun EventList(
         ) { Text("홈") }
     }
 }
+
+/** 위/아래 끝에서 몇 줄 남았을 때 더 펼칠지. */
+private const val LOAD_MARGIN = 10
 
 private fun LazyListLayoutInfo.viewportCenter(): Int = (viewportStartOffset + viewportEndOffset) / 2
 

@@ -45,7 +45,7 @@ import com.wandoo.dday.domain.Tag
 import com.wandoo.dday.ui.EventRow
 import com.wandoo.dday.ui.ThemePalette
 import com.wandoo.dday.ui.widgetColors
-import com.wandoo.dday.ui.buildEventRows
+import com.wandoo.dday.ui.upcomingEventRows
 import com.wandoo.dday.ui.titleWithIcon
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -89,7 +89,8 @@ class DDayWidget : GlanceAppWidget() {
         val tagsById = tags.associateBy { it.id }
         // 위젯은 처음 위치를 정할 수 없으므로(항상 맨 위에서 시작), 지난 일정은 빼고 가까운 일정부터 보여 준다.
         // 태그 필터는 앱 목록에만 적용하고, 위젯은 모든 일정을 보여 준다.
-        return buildEventRows(alive, today, calculator).filter { it.days >= 0 }.take(MAX_ROWS).map { row ->
+        // 회차는 끝없이 이어지므로(#2) 가까운 MAX_ROWS줄만 만든다. 위젯은 스크롤로 더 불러올 수 없다.
+        return upcomingEventRows(alive, today, calculator, MAX_ROWS).map { row ->
             WidgetRowData(row, titleWithIcon(row.event.title, row.event.tagId?.let { tagsById[it] }))
         }
     }

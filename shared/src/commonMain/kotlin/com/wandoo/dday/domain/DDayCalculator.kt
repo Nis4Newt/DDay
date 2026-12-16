@@ -11,18 +11,6 @@ import kotlinx.datetime.plus
 /** D-Day 날짜 계산. 오늘 날짜는 항상 호출하는 쪽에서 넘겨준다(테스트하기 쉽게). */
 class DDayCalculator(private val lunar: LunarConverter) {
 
-    /**
-     * 목록에 표시할 날짜들. 반복 설정과 표기 방식에 따라 달라진다.
-     * 기간 제한은 없고 개수로만 제한한다: "매번 표기"는 지난 회차 가장 최근 1개 + 다가올 회차(오늘 포함) 최대 [MAX_UPCOMING]개,
-     * "근접 일정만"은 다가올 회차 1개. 간격이 아무리 길어도(999개월 등) 회차가 사라지지 않는다.
-     */
-    fun displayDates(event: DDayEvent, today: LocalDate): List<LocalDate> =
-        when {
-            !event.repeat.isRepeating -> listOf(event.baseDate)
-            event.repeatDisplay == RepeatDisplay.NEAREST_ONLY -> upcoming(event, today, 1)
-            else -> listOfNotNull(previousOccurrence(event, today)) + upcoming(event, today, MAX_UPCOMING)
-        }
-
     /** 양력 날짜의 음력 날짜. 화면에서 "이번 회차는 평달" 같은 설명을 만들 때 쓴다. */
     fun lunarOf(date: LocalDate): LunarDate = lunar.toLunar(date)
 
@@ -31,13 +19,13 @@ class DDayCalculator(private val lunar: LunarConverter) {
         if (!event.repeat.isRepeating) event.baseDate else upcoming(event, today, 1).firstOrNull()
 
     /**
-     * [today] 이후(오늘 포함, 시작일 이후) 회차를 가까운 순으로 최대 [count]개. 기간 제한은 없다.
+     * [from] 이후(포함, 시작일 이후) 회차를 가까운 순으로 최대 [count]개. 기간 제한은 없다.
      * 반복 간격에 맞춘 구간부터 찾고, 모자라면 구간을 두 배씩 넓혀 [LAST_DATE]까지 찾는다.
      */
-    fun upcoming(event: DDayEvent, today: LocalDate, count: Int): List<LocalDate> {
+    fun upcoming(event: DDayEvent, from: LocalDate, count: Int): List<LocalDate> {
         if (count <= 0) return emptyList()
         val result = mutableListOf<LocalDate>()
-        var lo = maxOf(today, event.baseDate)
+        var lo = maxOf(from, event.baseDate)
         var span = periodDays(event.repeat) * (count + 1)
         while (result.size < count && lo <= LAST_DATE) {
             val hi = minOf(lo.plus(span, DateTimeUnit.DAY), LAST_DATE)
@@ -49,20 +37,21 @@ class DDayCalculator(private val lunar: LunarConverter) {
     }
 
     /**
-     * [today]보다 앞선(시작일 이후) 회차 중 가장 최근 것. 없으면 null. 기간 제한은 없다.
-     * 오늘 바로 전부터 반복 간격에 맞춘 구간씩 거슬러 올라가며, 구간은 두 배씩 넓힌다.
+     * [before]보다 앞선(시작일 이후) 회차 중 가까운 것 최대 [count]개, 날짜순(오래된 것 먼저). 기간 제한은 없다.
+     * [before] 바로 전부터 반복 간격에 맞춘 구간씩 거슬러 올라가며, 구간은 두 배씩 넓힌다. 시작일에서 멈춘다.
      */
-    fun previousOccurrence(event: DDayEvent, today: LocalDate): LocalDate? {
-        if (!event.repeat.isRepeating) return null
-        var end = today.minus(1, DateTimeUnit.DAY)
-        var span = periodDays(event.repeat) * 2
-        while (end >= event.baseDate) {
+    fun previous(event: DDayEvent, before: LocalDate, count: Int): List<LocalDate> {
+        if (count <= 0) return emptyList()
+        val found = ArrayDeque<LocalDate>()
+        var end = before.minus(1, DateTimeUnit.DAY)
+        var span = periodDays(event.repeat) * (count + 1)
+        while (found.size < count && end >= event.baseDate) {
             val start = maxOf(event.baseDate, end.minus(span, DateTimeUnit.DAY))
-            occurrences(event, start, end).lastOrNull()?.let { return it }
+            occurrences(event, start, end).asReversed().forEach { if (found.size < count) found.addFirst(it) }
             end = start.minus(1, DateTimeUnit.DAY)
             span *= 2
         }
-        return null
+        return found.toList()
     }
 
     /** [from]..[to] 범위의 모든 회차(양 끝 포함). 시작일(baseDate)보다 앞선 회차는 없다. */
@@ -178,9 +167,6 @@ class DDayCalculator(private val lunar: LunarConverter) {
     }.coerceAtLeast(1)
 
     companion object {
-        /** "매번 표기" 반복 일정에서 한 일정당 보여 줄 다가올 회차 수. 기간 제한이 없으므로 이 개수가 유일한 상한이다. */
-        const val MAX_UPCOMING = 12
-
         /** 회차를 찾는 마지막 날짜. 회차가 끝없이 안 나오는 규칙에서도 찾기가 끝나도록 둔 안전장치. */
         val LAST_DATE = LocalDate(9999, 12, 31)
 
