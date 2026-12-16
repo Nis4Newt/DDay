@@ -23,7 +23,6 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
-import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.datetime.todayIn
 import kotlin.time.Clock
@@ -42,18 +41,15 @@ data class EventRow(val event: DDayEvent, val date: LocalDate, val days: Int, va
  * 일정들을 날짜순 목록 줄로 펼친다. 앱 목록 화면과 홈 화면 위젯이 함께 쓴다.
  * [events]에는 제거 대상이 아닌 일정만 넘긴다.
  */
-fun buildEventRows(events: List<DDayEvent>, today: LocalDate, calculator: DDayCalculator): List<EventRow> {
-    val from = today.minus(1, DateTimeUnit.YEAR)
-    return events
+fun buildEventRows(events: List<DDayEvent>, today: LocalDate, calculator: DDayCalculator): List<EventRow> =
+    events
         .flatMap { e ->
-            // 시작일이 먼 미래인 반복 일정도 사라지지 않도록, 끝은 시작일 기준으로도 늘린다.
-            val to = maxOf(today, e.baseDate).plus(DDayCalculator.UPCOMING_YEARS, DateTimeUnit.YEAR)
-            calculator.displayDates(e, today, from, to).map { date ->
+            // 기간 제한 없이, 일정마다 개수로만 제한된 회차(DDayCalculator.displayDates)를 펼친다.
+            calculator.displayDates(e, today).map { date ->
                 EventRow(e, date, DDayCalculator.daysBetween(today, date), actualLunarIfDifferent(e, date, calculator))
             }
         }
         .sortedWith(compareBy({ it.date }, { it.event.id }))
-}
 
 private fun actualLunarIfDifferent(e: DDayEvent, date: LocalDate, calculator: DDayCalculator): LunarDate? {
     val r = e.repeat
