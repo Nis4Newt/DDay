@@ -1,0 +1,104 @@
+package com.wandoo.dday.ui
+
+import com.wandoo.dday.domain.DDayCalculator
+import com.wandoo.dday.domain.DDayEvent
+import com.wandoo.dday.domain.LunarConverter
+import com.wandoo.dday.domain.LunarDate
+import com.wandoo.dday.domain.RepeatDisplay
+import com.wandoo.dday.domain.RepeatRule
+import com.wandoo.dday.domain.RepeatType
+import kotlinx.datetime.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** 목록 구간(무한 스크롤) 계산. #2: 기간/개수 상한 없이 시작일부터 모든 회차를 스크롤로 펼친다. */
+class EventRowsTest {
+
+    private object NoLunar : LunarConverter {
+        override fun toLunar(date: LocalDate) = error("not used")
+        override fun toSolar(lunar: LunarDate): LocalDate? = null
+    }
+
+    private val calc = DDayCalculator(NoLunar)
+    private fun d(y: Int, m: Int, day: Int) = LocalDate(y, m, day)
+    private var nextId = 1L
+    private fun event(start: LocalDate, rule: RepeatRule = RepeatRule(), display: RepeatDisplay = RepeatDisplay.ALL) =
+        DDayEvent(id = nextId++, title = "t", baseDate = start, repeat = rule, repeatDisplay = display)
+
+    private val today = d(2026, 3, 4) // 수요일
+
+    @Test
+    fun initialWindowHasPageOnEachSide() {
+        val daily = event(d(2020, 1, 1), RepeatRule(RepeatType.EVERY_N_DAYS, interval = 1))
+        val w = initialWindow(listOf(daily), today, calc)
+        val rows = buildEventRows(listOf(daily), today, w, calc)
+        assertEquals(ROW_PAGE * 2, rows.size)
+        assertEquals(ROW_PAGE, rows.count { it.days < 0 })
+        assertEquals(today, rows.first { it.days >= 0 }.date)
+    }
+
+    @Test
+    fun scrollingLoadsMoreWithoutLimit() {
+        val daily = event(d(2020, 1, 1), RepeatRule(RepeatType.EVERY_N_DAYS, interval = 1))
+        val events = listOf(daily)
+        var w = initialWindow(events, today, calc)
+        repeat(10) { w = w.extendLater(events, today, calc)!! }
+        assertEquals(ROW_PAGE * 12, buildEventRows(events, today, w, calc).size)
+        assertTrue(w.hasLater(events, today, calc)) // 앞으로는 끝이 없다.
+
+        // 과거로는 시작일(2020-01-01)까지 펼칠 수 있고, 거기서 끝난다.
+        while (w.hasEarlier(events, today, calc)) w = w.extendEarlier(events, today, calc)!!
+        assertEquals(d(2020, 1, 1), w.from)
+        assertNull(w.extendEarlier(events, today, calc))
+        assertEquals(d(2020, 1, 1), buildEventRows(events, today, w, calc).first().date)
+    }
+
+    @Test
+    fun longIntervalShowsAllPastAndFuture() {
+        // BUG-004 (#2): 120개월 반복은 지난 회차가 1년 밖, 다음 회차가 5년 밖이어도 보인다.
+        val decade = event(d(2000, 1, 1), RepeatRule(RepeatType.EVERY_N_MONTHS, interval = 120))
+        val w = initialWindow(listOf(decade), d(2024, 6, 1), calc)
+        val dates = buildEventRows(listOf(decade), d(2024, 6, 1), w, calc).map { it.date }
+        assertEquals(listOf(d(2000, 1, 1), d(2010, 1, 1), d(2020, 1, 1), d(2030, 1, 1)), dates.take(4))
+        assertEquals(3 + ROW_PAGE, dates.size) // 지난 회차는 시작일까지 3개뿐, 다가올 회차는 한 페이지
+    }
+
+    @Test
+    fun pagesCountRowsAcrossAllEvents() {
+        // 매일 반복과 10년 반복이 섞여도 한 페이지는 전체 줄 수 기준이다(10년 반복 때문에 매일 반복이 수천 줄이 되지 않는다).
+        val daily = event(d(2026, 1, 1), RepeatRule(RepeatType.EVERY_N_DAYS, interval = 1))
+        val decade = event(d(2026, 1, 1), RepeatRule(RepeatType.EVERY_N_MONTHS, interval = 120))
+        val w = initialWindow(listOf(daily, decade), today, calc)
+        val future = buildEventRows(listOf(daily, decade), today, w, calc).filter { it.days >= 0 }
+        assertEquals(ROW_PAGE, future.size)
+        assertTrue(future.none { it.event == decade }) // 2036년 회차는 스크롤해야 나온다.
+    }
+
+    @Test
+    fun oneTimeAndNearestOnlyShowOnce() {
+        val once = event(d(2026, 5, 1))
+        val nearest = event(d(2020, 3, 1), RepeatRule(RepeatType.YEARLY, month = 3, day = 10), RepeatDisplay.NEAREST_ONLY)
+        val events = listOf(once, nearest)
+        var w = initialWindow(events, today, calc)
+        assertEquals(listOf(d(2026, 3, 10), d(2026, 5, 1)), buildEventRows(events, today, w, calc).map { it.date })
+        // 더 펼칠 것이 없다.
+        assertFalse(w.hasLater(events, today, calc))
+        assertFalse(w.hasEarlier(events, today, calc))
+        assertNull(w.extendLater(events, today, calc))
+        w = w.include(d(2030, 1, 1))
+        assertEquals(2, buildEventRows(events, today, w, calc).size)
+    }
+
+    @Test
+    fun widgetRowsAreNearestUpcoming() {
+        val weekly = event(d(2026, 1, 5), RepeatRule(RepeatType.WEEKLY, weekday = 1))
+        val past = event(d(2026, 1, 1))
+        val rows = upcomingEventRows(listOf(weekly, past), today, calc, 50)
+        assertEquals(50, rows.size)
+        assertTrue(rows.all { it.days >= 0 })
+        assertEquals(d(2026, 3, 9), rows.first().date)
+    }
+}
