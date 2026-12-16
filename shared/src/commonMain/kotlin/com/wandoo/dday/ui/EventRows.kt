@@ -72,13 +72,14 @@ fun RowWindow.hasEarlier(events: List<DDayEvent>, today: LocalDate, calculator: 
     previousDates(events, from, today, calculator, 1).isNotEmpty()
 
 /**
- * 오늘 이후(오늘 포함) 가까운 줄 [count]개. 홈 화면 위젯이 쓴다(위젯은 스크롤로 더 불러올 수 없어 개수를 정해 둔다).
+ * 홈 화면 위젯의 줄: 일정마다 오늘 이후(오늘 포함) 가장 가까운 날짜 하나. "매번 표기" 반복도 다음 회차 하나만 (#20).
+ * 지난 일정은 넣지 않는다. 가까운 순으로 정렬하고, 위젯은 스크롤로 더 불러올 수 없으므로 최대 [maxRows]줄.
  */
-fun upcomingEventRows(events: List<DDayEvent>, today: LocalDate, calculator: DDayCalculator, count: Int): List<EventRow> =
+fun nearestEventRows(events: List<DDayEvent>, today: LocalDate, calculator: DDayCalculator, maxRows: Int): List<EventRow> =
     events
-        .flatMap { e -> calculator.datesFrom(e, today, today, count).map { date -> row(e, date, today, calculator) } }
+        .flatMap { e -> calculator.datesFrom(e, today, today, 1).map { date -> row(e, date, today, calculator) } }
         .sortedWith(compareBy({ it.date }, { it.event.id }))
-        .take(count)
+        .take(maxRows)
 
 private fun row(e: DDayEvent, date: LocalDate, today: LocalDate, calculator: DDayCalculator) =
     EventRow(e, date, DDayCalculator.daysBetween(today, date), actualLunarIfDifferent(e, date, calculator))
