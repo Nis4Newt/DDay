@@ -57,6 +57,28 @@ class EventRowsTest {
     }
 
     @Test
+    fun trimmingKeepsAtMostRowMax() {
+        val daily = event(d(2020, 1, 1), RepeatRule(RepeatType.EVERY_N_DAYS, interval = 1))
+        val events = listOf(daily)
+        var w = initialWindow(events, today, calc) // 60줄
+        // 아래로 계속 펼치면 위쪽(과거) 줄을 버려 최대 ROW_MAX줄을 유지한다.
+        repeat(5) { w = w.extendLater(events, today, calc)!!.trimmed(events, today, calc, keepLater = true) }
+        val rows = buildEventRows(events, today, w, calc)
+        assertEquals(ROW_MAX, rows.size)
+        assertEquals(w.to, rows.last().date) // 아래쪽(방금 펼친 쪽)은 그대로
+        assertTrue(rows.first().date > today) // 오늘 근처 줄은 버려졌다
+        // 버린 쪽은 다시 스크롤하면 다시 펼칠 수 있고, 이번에는 아래쪽을 버린다.
+        assertTrue(w.hasEarlier(events, today, calc))
+        val back = w.extendEarlier(events, today, calc)!!.trimmed(events, today, calc, keepLater = false)
+        val backRows = buildEventRows(events, today, back, calc)
+        assertEquals(ROW_MAX, backRows.size)
+        assertEquals(rows.first().date.let { it.toEpochDays() - ROW_PAGE }, backRows.first().date.toEpochDays())
+        // ROW_MAX 이하면 자르지 않는다.
+        val first = initialWindow(events, today, calc)
+        assertEquals(first, first.trimmed(events, today, calc, keepLater = true))
+    }
+
+    @Test
     fun longIntervalShowsAllPastAndFuture() {
         // BUG-004 (#2): 120개월 반복은 지난 회차가 1년 밖, 다음 회차가 5년 밖이어도 보인다.
         val decade = event(d(2000, 1, 1), RepeatRule(RepeatType.EVERY_N_MONTHS, interval = 120))
