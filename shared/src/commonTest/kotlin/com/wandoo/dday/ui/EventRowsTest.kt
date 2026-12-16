@@ -115,12 +115,17 @@ class EventRowsTest {
     }
 
     @Test
-    fun widgetRowsAreNearestUpcoming() {
+    fun widgetShowsOneNearestDatePerEvent() {
+        // #20: 반복 일정도 다음 회차 하나만, 지난 일정은 빼고, 가까운 순.
         val weekly = event(d(2026, 1, 5), RepeatRule(RepeatType.WEEKLY, weekday = 1))
+        val daily = event(d(2026, 1, 1), RepeatRule(RepeatType.EVERY_N_DAYS, interval = 1))
+        val decade = event(d(2020, 1, 1), RepeatRule(RepeatType.EVERY_N_MONTHS, interval = 120))
+        val future = event(d(2026, 5, 1))
         val past = event(d(2026, 1, 1))
-        val rows = upcomingEventRows(listOf(weekly, past), today, calc, 50)
-        assertEquals(50, rows.size)
-        assertTrue(rows.all { it.days >= 0 })
-        assertEquals(d(2026, 3, 9), rows.first().date)
+        val rows = nearestEventRows(listOf(weekly, daily, decade, future, past), today, calc, 50)
+        assertEquals(listOf(daily, weekly, future, decade), rows.map { it.event })
+        assertEquals(listOf(today, d(2026, 3, 9), d(2026, 5, 1), d(2030, 1, 1)), rows.map { it.date })
+        // 일정이 상한보다 많으면 가까운 것부터 상한까지.
+        assertEquals(2, nearestEventRows(listOf(weekly, daily, decade, future), today, calc, 2).size)
     }
 }
