@@ -12,18 +12,25 @@ A simple local D-Day (countdown/count-up) app. The basic D-Day features (list, a
 
 ## Working with the user
 
-The user is not experienced with Android development. They want me to decide the implementation structure myself, and to explain the relevant Android/KMP concepts briefly when I work on them (Room, ViewModel, navigation, etc.). Feature requirements live in `README.md`. Planning/design docs (Korean) live in `planning/`: `index.md` lists them and keeps the version history, with one doc per feature area. When a feature, rule or decision changes, update the matching `planning/` doc (and the version table in `index.md`) along with the code. Known bugs (Korean) live in `bugs/`: one doc per bug in `high/`, `medium/` or `low/`, listed in `bugs/README.md`; when fixing one, mark it 해결 with the version and commit instead of deleting it. Open bugs are also GitHub issues (`[BUG-번호] 제목`, labels `severity:high|medium|low` + `bug`/`enhancement`/`documentation`); the issue number is in each doc and the README table. Fix a bug on a branch `fix/bug-번호-요약` from `main` and open a PR whose body has `Closes #이슈번호` (pushing the branch still needs the user's go-ahead).
+The user is not experienced with Android development. They want me to decide the implementation structure myself, and to explain the relevant Android/KMP concepts briefly when I work on them (Room, ViewModel, navigation, etc.). Feature requirements live in `README.md`. Planning/design docs (Korean) live in `planning/`: `index.md` lists them and keeps the version history, with one doc per feature area. When a feature, rule or decision changes, update the matching `planning/` doc (and the version table in `index.md`) along with the code. Bugs are tracked only as GitHub issues (no local bug docs; the old `bugs/` folder was removed and its content moved into issues #1-#12). Issue body in Korean: 심각도, 발견, 위치, then 증상 / 재현 / 원인 / 고치는 방향. Labels: `bug` (or `enhancement`/`documentation` for cleanup) + `severity:high|medium|low`; `on-hold` = decided not to fix for now (keep the issue open, comment why). Old bugs keep their `[BUG-번호]` titles; new bug issues just use a plain title and are referred to by issue number. Fix a bug on a branch `fix/이슈번호-요약` from `main` and open a PR whose body has `Closes #이슈번호` (pushing the branch still needs the user's go-ahead).
+
+Features, improvements and additions follow the same issue → branch → PR flow (the spec stays in `planning/`):
+1. Open a GitHub issue first, in Korean: title = what to build, body = the user's request, the planned approach, and which `planning/` doc changes. Labels: `enhancement` (new feature or improvement) or `documentation`.
+2. Branch from `main`: `feat/이슈번호-요약` (e.g. `feat/12-tag-sort`).
+3. Implement, bump the version, update `planning/`, commit in steps as usual.
+4. Open a PR with `Closes #이슈번호` once the user has checked it and says to push. Never push the branch on my own.
 
 ## Build & test
 
-Run from the repo root with the PowerShell tool. **Unverified**: these task names are inferred from the Gradle config and have not been run yet. Fix them here once confirmed.
+Run from the repo root with the PowerShell tool. Set `$env:JAVA_HOME = "C:\Program Files\Android\Android Studio\jbr"` first (no system JAVA_HOME). Verified on 2026-12-16 (v1.0.22): `assembleDebug`, `testAndroidHostTest` and `lintDebug` pass with `--offline` (dependencies are already in the Gradle cache, ~1 min).
 
 - Debug APK: `.\gradlew.bat :androidApp:assembleDebug`
-- Install on device/emulator: `.\gradlew.bat :androidApp:installDebug`
-- Shared host (JVM) tests: `.\gradlew.bat :shared:testAndroidHostTest`
-- Single test class: `.\gradlew.bat :shared:testAndroidHostTest --tests "com.wandoo.dday.SharedCommonTest"`
+- Shared host (JVM) tests (runs `commonTest` + `androidHostTest`): `.\gradlew.bat :shared:testAndroidHostTest`
+- Single test class: `.\gradlew.bat :shared:testAndroidHostTest --tests "com.wandoo.dday.ui.EventFormTest"`
+- Lint: `.\gradlew.bat :androidApp:lintDebug` (report: `androidApp/build/reports/lint-results-debug.html`)
+- Install on device/emulator (not verified from the CLI; the user uses Run in Android Studio): `.\gradlew.bat :androidApp:installDebug`
 
-The build requires JDK 21 (`gradle/gradle-daemon-jvm.properties`). Running Gradle from the command line may try to auto-download it (Azul Zulu 21), which failed once. Prefer running builds from Android Studio, or point `JAVA_HOME` at its bundled JDK. Ask the user before triggering large downloads.
+The build requires JDK 21 (`gradle/gradle-daemon-jvm.properties`); the Gradle daemon JDK (Azul Zulu 21) is already provisioned in `~/.gradle/jdks`. Ask the user before triggering large downloads (e.g. running without `--offline` after a dependency change).
 
 ## Architecture
 
@@ -41,6 +48,7 @@ The build requires JDK 21 (`gradle/gradle-daemon-jvm.properties`). Running Gradl
 - UI (`shared/.../ui`): `EventListScreen` (scrolling list with focus/blur effect, FAB), `EventEditDialog` (add/edit), `DeleteConfirmDialog` (asks before 제거; repeating events warn that all occurrences go), `EventListViewModel` (state + actions), `EventForm.kt` (pure form validation/conversion, unit-tested). `App(repository, tagRepository, lunarConverter, settings)` wires them. Android creates the shared DB/repository once via `AndroidAppContainer` and passes them from `MainActivity`.
 - Dates are entered as year/month/day number fields. Solar date fields (one-time solar dates and every repeat start date, `FormInput.usesSolarDate`) also get a "달력" button that opens `SolarDatePickerDialog` (Material3 `DatePickerDialog`, 1900-2100, UTC-midnight millis converted via epoch days). Its title, headline and month label are forced to Korean (`KoreanDateFormatter`, custom title/headline) regardless of phone language; the text-input mode toggle is hidden. Weekday initials still follow the phone language. Lunar dates have no calendar on purpose (the picker is solar-only; user's choice).
 - Local storage: Room (KMP-supported version). Keep entities/DAOs in `shared/commonMain` so iOS can reuse them.
+- Backup (`planning/07-data-storage.md`): Android Auto Backup is on, limited to `dday.db`, `dday.db-wal` and `settings.xml` (not `-shm`, not Glance widget state). The list is duplicated in `res/xml/backup_rules.xml` (API <= 30) and `res/xml/data_extraction_rules.xml` (API 31+, cloud + device transfer); keep them identical, and add any new persisted file to both if it should survive a phone change. A restored older DB is upgraded by the normal migrations.
 - Add/edit dialog: tapping 양력/음력 fills today's date in that calendar (no conversion of the typed date). The 윤달 checkbox is always shown for lunar input (user's choice).
 - Lunar calendar: no external library. A common `LunarConverter` interface; the Android implementation uses `android.icu.util.ChineseCalendar` (supports leap months, API 24+). Known caveat: it follows the Chinese calendar, which rarely differs by a day from the Korean lunar calendar. iOS would use `NSCalendar` (chinese) later.
 - Rules: D-N for future, D+N for past; an event counts as completed once its date has passed, and the removal delay is counted from then (one-time events only; repeating events are never auto-removed).
@@ -51,7 +59,7 @@ The build requires JDK 21 (`gradle/gradle-daemon-jvm.properties`). Running Gradl
 - Date library: kotlinx-datetime. Pass "today" into domain functions instead of reading the clock inside them.
 - Domain code lives in `shared/commonMain/.../domain` (`Models.kt`, `DDayCalculator.kt`, `LunarConverter.kt` interface). The Android implementation is `AndroidLunarConverter` in `androidMain`.
 - Storage (`shared/.../data`): Room 2.8.5 + `BundledSQLiteDriver`, KSP 2.3.15. `EventEntity`/`EventDao`/`AppDatabase` in commonMain, `createAppDatabase(context)` in androidMain, `EventRepository` maps entity <-> `DDayEvent`. Room schema JSON goes to `shared/schemas` (commit it). With iOS later, add the matching `kspIos*` configurations.
-- Status: builds and runs in Android Studio (v1.0.2). The user ran the manual checklist (`docs/manual-test-checklist.md`) on the repeat-rule redesign; the follow-up changes (removal-date error, 12/5-year display limit, midnight refresh, live center focus, tap-to-expand) were checked on the emulator. Device test `AndroidLunarConverterTest` has not been confirmed. To see code changes on the device, use Run (Assemble alone does not install).
+- Status: v1.0.22, DB version 3; builds and runs in Android Studio, and the user tests each version on the emulator/device. The user ran the manual checklist (`docs/manual-test-checklist.md`) on the repeat-rule redesign; the follow-up changes (removal-date error, 12/5-year display limit, midnight refresh, live center focus, tap-to-expand) were checked on the emulator. Device test `AndroidLunarConverterTest` has not been confirmed. To see code changes on the device, use Run (Assemble alone does not install).
 
 ## Repository
 

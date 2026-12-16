@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 홈 화면 위젯 색 (어두운 테마) -->
+    <!-- 홈 화면 위젯 가장자리 흐림 그라데이션 색 (어두운 테마). 설명은 values/widget_colors.xml -->
     <color name="widget_bg">#FF4A4458</color>
     <color name="widget_bg_clear">#004A4458</color>
-    <color name="widget_text">#FFE8DEF8</color>
-    <color name="widget_text_secondary">#FFCAC4D0</color>
 </resources>
