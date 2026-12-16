@@ -60,6 +60,9 @@ fun App(
             onDeleteClick = { dialog = DialogState.Delete(it) },
             onPaletteClick = { dialog = DialogState.Palette },
             onTagClick = { dialog = DialogState.Tags },
+            onLoadEarlier = viewModel::loadEarlier,
+            onLoadLater = viewModel::loadLater,
+            onHome = viewModel::goHome,
         )
 
         when (val d = dialog) {

@@ -108,26 +108,59 @@ class DDayCalculatorTest {
     @Test
     fun nearestOnlyPicksNextUpcoming() {
         val e = event(d(2020, 3, 1), RepeatRule(RepeatType.YEARLY, month = 3, day = 1), display = RepeatDisplay.NEAREST_ONLY)
-        assertEquals(listOf(d(2026, 3, 1)), calc.displayDates(e, d(2026, 2, 1), d(2025, 1, 1), d(2027, 1, 1)))
+        assertEquals(d(2026, 3, 1), calc.nextOccurrence(e, d(2026, 2, 1)))
         assertEquals(d(2027, 3, 1), calc.nextOccurrence(e, d(2026, 3, 2)))
         // 간격이 2년보다 긴 반복도 다음 회차를 찾는다.
         val far = event(d(2026, 1, 1), RepeatRule(RepeatType.EVERY_N_DAYS, interval = 999))
         assertEquals(d(2028, 9, 26), calc.nextOccurrence(far, d(2026, 1, 2)))
+        // 999개월(약 83년) 간격도 찾는다.
+        val veryFar = event(d(2026, 1, 1), RepeatRule(RepeatType.EVERY_N_MONTHS, interval = 999))
+        assertEquals(d(2109, 4, 1), calc.nextOccurrence(veryFar, d(2026, 1, 2)))
     }
 
     @Test
-    fun allDisplayShowsLatestPastAndAtMost12Upcoming() {
+    fun upcomingHasNoDateLimit() {
         val weekly = event(d(2026, 1, 5), RepeatRule(RepeatType.WEEKLY, weekday = 1))
-        val today = d(2026, 3, 4) // 수요일
-        val shown = calc.displayDates(weekly, today, d(2025, 3, 4), d(2031, 3, 4))
-        assertEquals(13, shown.size)
-        assertEquals(d(2026, 3, 2), shown.first()) // 지난 회차는 가장 최근 1개
-        assertEquals(d(2026, 3, 9), shown[1])
-        assertEquals(d(2026, 5, 25), shown.last()) // 다가올 회차 12개
+        val next = calc.upcoming(weekly, d(2026, 3, 4), 100)
+        assertEquals(100, next.size)
+        assertEquals(d(2026, 3, 9), next.first())
+        assertEquals(d(2028, 1, 31), next.last())
+        // 120개월 반복도 다음 회차들이 몇십 년 뒤까지 이어진다.
+        val decade = event(d(2020, 1, 1), RepeatRule(RepeatType.EVERY_N_MONTHS, interval = 120))
+        assertEquals(listOf(d(2030, 1, 1), d(2040, 1, 1), d(2050, 1, 1)), calc.upcoming(decade, d(2024, 6, 1), 3))
+    }
 
-        // 매년 반복은 기간(to) 안에서만: 5년이면 5회
-        val yearly = event(d(2026, 1, 1), RepeatRule(RepeatType.YEARLY, month = 6, day = 1))
-        assertEquals(5, calc.displayDates(yearly, today, d(2025, 3, 4), d(2031, 3, 4)).size)
+    @Test
+    fun previousGoesBackToStartDate() {
+        // BUG-004 (#2): 18개월 반복의 지난 회차가 1년보다 전이어도 찾는다. 시작일 이전으로는 가지 않는다.
+        val e = event(d(2024, 12, 1), RepeatRule(RepeatType.EVERY_N_MONTHS, interval = 18))
+        assertEquals(listOf(d(2024, 12, 1), d(2026, 6, 1)), calc.previous(e, d(2027, 7, 1), 10))
+        assertEquals(listOf(d(2026, 6, 1)), calc.previous(e, d(2027, 7, 1), 1))
+        // 매일 반복을 몇 년 거슬러 올라가도 시작일에서 멈춘다.
+        val daily = event(d(2020, 1, 1), RepeatRule(RepeatType.EVERY_N_DAYS, interval = 1))
+        val all = calc.previous(daily, d(2026, 1, 1), 5000)
+        assertEquals(d(2020, 1, 1), all.first())
+        assertEquals(d(2025, 12, 31), all.last())
+        assertEquals(2192, all.size)
+        // 오늘(before)은 지난 회차가 아니다.
+        assertEquals(emptyList(), calc.previous(event(d(2026, 3, 4), RepeatRule(RepeatType.EVERY_N_DAYS, interval = 1)), d(2026, 3, 4), 3))
+    }
+
+    @Test
+    fun rareMonthlyRuleWidensSearch() {
+        // 다섯 번째 목요일은 1년에 4-5번뿐이라 구간을 넓혀 가며 찾는다.
+        val fifthThu = event(d(2026, 1, 1), RepeatRule(RepeatType.MONTHLY_NTH_WEEKDAY, nth = 5, weekday = 4))
+        val next = calc.upcoming(fifthThu, d(2026, 1, 1), 12)
+        assertEquals(12, next.size)
+        assertEquals(listOf(d(2026, 1, 29), d(2026, 4, 30)), next.take(2))
+    }
+
+    @Test
+    fun ruleWithoutOccurrencesStops() {
+        // 회차가 하나도 없는 규칙(변환 실패)도 끝없이 찾지 않고 빈 목록을 돌려준다.
+        val e = event(d(2026, 1, 1), RepeatRule(RepeatType.LUNAR_YEARLY, month = 1, day = 1))
+        assertEquals(emptyList(), calc.upcoming(e, d(2026, 6, 1), 5))
+        assertEquals(emptyList(), calc.previous(e, d(2026, 6, 1), 5))
     }
 
     @Test
