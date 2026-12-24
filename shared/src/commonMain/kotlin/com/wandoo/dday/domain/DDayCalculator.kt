@@ -81,6 +81,19 @@ class DDayCalculator(private val lunar: LunarConverter) {
         return dates.filter { it in lo..to }.distinct().sorted()
     }
 
+    /**
+     * 매년 반복 생일의 [date] 회차가 몇 번째 생일인지(태어난 날은 0). 음력 생일은 음력 해로 센다.
+     * 생일이 아니거나, 일회성이거나, 태어난 해를 모르면 null.
+     */
+    fun birthdayCount(event: DDayEvent, date: LocalDate): Int? {
+        if (!event.isBirthday || !event.repeat.isRepeating || event.birthYearUnknown) return null
+        return if (event.repeat.type == RepeatType.LUNAR_YEARLY) {
+            event.lunarDate?.let { lunar.toLunar(date).year - it.year }
+        } else {
+            date.year - event.baseDate.year
+        }
+    }
+
     /** 반복 없는 일정이 제거 대상인지. 반복 일정은 제거하지 않는다. */
     fun shouldRemove(event: DDayEvent, today: LocalDate): Boolean {
         if (event.repeat.isRepeating) return false

@@ -74,9 +74,11 @@ fun BirthdayEditDialog(
                 )
 
                 // 생일의 태그는 고정이라 고르는 칸 없이 보여 주기만 한다.
+                SectionDivider()
                 Label("태그")
                 Text(BIRTHDAY_TAG.label(), style = MaterialTheme.typography.bodyLarge)
 
+                SectionDivider()
                 Label("날짜")
                 ChipRow {
                     Chip("양력", form.calendarType == CalendarType.SOLAR) {
@@ -86,22 +88,27 @@ fun BirthdayEditDialog(
                         edit(form.switchCalendar(CalendarType.LUNAR, today, converter))
                     }
                 }
-                DateFields(form, onChange = ::edit, onPickDate = { showDatePicker = true })
-                if (form.calendarType == CalendarType.LUNAR) {
-                    LeapCheckbox(form.isLeapMonth) { edit(form.copy(isLeapMonth = it)) }
+                DateFields(form, onChange = ::edit, onPickDate = { showDatePicker = true }, showYear = !input.yearUnknown)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LabeledCheckbox("연도 모름", input.yearUnknown) { input = input.copy(yearUnknown = it) }
+                    if (form.calendarType == CalendarType.LUNAR) {
+                        LeapCheckbox(form.isLeapMonth) { edit(form.copy(isLeapMonth = it)) }
+                    }
                 }
+                Text(
+                    remember(input) { input.dateHint(converter, today) },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
 
+                SectionDivider()
                 Label("반복")
                 ChipRow {
                     Chip("매년 반복", input.yearly) { input = input.copy(yearly = true) }
                     Chip("일회성", !input.yearly) { input = input.copy(yearly = false) }
                 }
+                SectionDivider()
                 if (input.yearly) {
-                    Text(
-                        "입력한 해부터 매년 표시합니다. 태어난 해를 넣어도 됩니다.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                     Label("목록 표시")
                     ChipRow {
                         Chip("매번 표시", form.repeatDisplay == RepeatDisplay.ALL) {

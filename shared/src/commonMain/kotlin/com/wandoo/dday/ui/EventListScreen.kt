@@ -27,7 +27,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -107,12 +106,12 @@ fun EventListScreen(
             }
         },
         floatingActionButton = {
-            // 위: 생일 추가(작은 버튼), 아래: 일정 추가
+            // 위: 생일 추가, 아래: 일정 추가 (같은 크기)
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                SmallFloatingActionButton(
+                FloatingActionButton(
                     onClick = onAddBirthdayClick,
                     modifier = Modifier.semantics { contentDescription = "생일 추가" },
-                ) { Text(BIRTHDAY_TAG.icon, fontSize = 20.sp) }
+                ) { Text(BIRTHDAY_TAG.icon, fontSize = 24.sp) }
                 FloatingActionButton(
                     onClick = onAddClick,
                     modifier = Modifier.semantics { contentDescription = "일정 추가" },
@@ -320,6 +319,7 @@ private fun EventItem(
                             "음력 ${if (lunar.isLeapMonth) "윤" else ""}${lunar.month}.${lunar.day}"
                         } else null
                     if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall)
+                    row.birthdayCount?.let { Text(birthdayCountLabel(it), style = MaterialTheme.typography.bodySmall) }
                     // 음력 매년 반복에서 윤달/30일이 없어 다른 날짜로 대신한 회차
                     row.actualLunar?.let { l ->
                         Text(
@@ -346,5 +346,5 @@ private fun EventItem(
     }
 }
 
-private fun kotlinx.datetime.LocalDate.format(): String =
+internal fun kotlinx.datetime.LocalDate.format(): String =
     "$year.${month.number.toString().padStart(2, '0')}.${day.toString().padStart(2, '0')}"

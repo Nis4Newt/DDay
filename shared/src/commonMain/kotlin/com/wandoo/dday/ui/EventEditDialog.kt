@@ -21,6 +21,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -114,6 +115,7 @@ fun EventEditDialog(
                 )
 
                 // ── 태그 (선택) ──
+                SectionDivider()
                 Label("태그")
                 if (tags.isEmpty()) {
                     Text(
@@ -127,6 +129,7 @@ fun EventEditDialog(
                 }
 
                 // ── 반복 종류 ──
+                SectionDivider()
                 Label("반복")
                 ChipRow {
                     RepeatCategory.entries.filter { allowLunar || it != RepeatCategory.LUNAR_YEARLY }.forEach { c ->
@@ -189,6 +192,7 @@ fun EventEditDialog(
                 }
 
                 // ── 날짜(반복 없음) 또는 시작일(반복) ──
+                SectionDivider()
                 if (type == RepeatType.NONE) {
                     Label("날짜")
                     if (allowLunar) {
@@ -210,6 +214,7 @@ fun EventEditDialog(
                 }
 
                 // ── 반복 없음: 제거 시점 / 반복: 표기 방식 ──
+                SectionDivider()
                 if (type == RepeatType.NONE) {
                     Label("일정 완료 후 제거")
                     ChipRow {
@@ -271,11 +276,20 @@ private fun TagDropdown(tags: List<Tag>, selectedId: Long?, onSelect: (Long?) ->
 
 // ── 아래는 일정 창과 생일 창(BirthdayEditDialog)이 함께 쓰는 입력 조각 ──
 
-/** 년/월/일 칸. 양력 날짜면 달력 버튼도 보인다(달력이 양력만 보여주므로 음력에는 없다). */
+/** 태그, 반복, 날짜 같은 항목 묶음 사이의 가로선. */
 @Composable
-internal fun DateFields(input: FormInput, onChange: (FormInput) -> Unit, onPickDate: () -> Unit) =
+internal fun SectionDivider() = HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
+/**
+ * 년/월/일 칸. 양력 날짜면 달력 버튼도 보인다(달력이 양력만 보여주므로 음력에는 없다).
+ * [showYear]가 false면 월/일만 받는다(연도를 모르는 생일).
+ */
+@Composable
+internal fun DateFields(input: FormInput, onChange: (FormInput) -> Unit, onPickDate: () -> Unit, showYear: Boolean = true) =
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        NumberField("년", input.year, Modifier.weight(1.4f), maxLength = 4) { onChange(input.copy(year = it)) }
+        if (showYear) {
+            NumberField("년", input.year, Modifier.weight(1.4f), maxLength = 4) { onChange(input.copy(year = it)) }
+        }
         NumberField("월", input.month, Modifier.weight(1f), maxLength = 2) { onChange(input.copy(month = it)) }
         NumberField("일", input.day, Modifier.weight(1f), maxLength = 2) { onChange(input.copy(day = it)) }
         if (input.usesSolarDate) {
@@ -294,10 +308,13 @@ private fun WeekdayChips(selected: Int, onSelect: (Int) -> Unit) = ChipRow {
 }
 
 @Composable
-internal fun LeapCheckbox(checked: Boolean, onChange: (Boolean) -> Unit) =
+internal fun LeapCheckbox(checked: Boolean, onChange: (Boolean) -> Unit) = LabeledCheckbox("윤달", checked, onChange)
+
+@Composable
+internal fun LabeledCheckbox(text: String, checked: Boolean, onChange: (Boolean) -> Unit) =
     Row(verticalAlignment = Alignment.CenterVertically) {
         Checkbox(checked, onCheckedChange = onChange)
-        Text("윤달")
+        Text(text)
     }
 
 @Composable
