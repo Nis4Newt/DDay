@@ -109,6 +109,82 @@ class BirthdayFormTest {
     }
 
     @Test
+    fun countsBirthdaysFromBirthYear() {
+        val calc = DDayCalculator(FakeLunar)
+        val solar = input().save()
+        assertEquals(0, calc.birthdayCount(solar, LocalDate(1990, 5, 1)))
+        assertEquals(37, calc.birthdayCount(solar, LocalDate(2027, 5, 1)))
+        assertEquals(37, nearestEventRows(listOf(solar), today, calc, 1).single().birthdayCount)
+        assertEquals("37번째 생일", birthdayCountLabel(37))
+        assertEquals("태어난 날", birthdayCountLabel(0))
+        // 음력 12월 생일은 양력으로 다음 해 1월이지만 음력 해로 센다.
+        val lunar = input(m = "12", lunar = true).save()
+        assertEquals(LocalDate(1991, 1, 1), lunar.baseDate)
+        assertEquals(0, calc.birthdayCount(lunar, lunar.baseDate))
+        assertEquals(36, calc.birthdayCount(lunar, LocalDate(2027, 1, 1)))
+        // 일회성과 일반 일정은 세지 않는다.
+        assertEquals(null, calc.birthdayCount(input(y = "2027").copy(yearly = false).save(), LocalDate(2027, 5, 1)))
+        assertEquals(null, calc.birthdayCount(solar.copy(tagId = null), LocalDate(2027, 5, 1)))
+    }
+
+    @Test
+    fun unknownYearStartsThisYearAndIsNotCounted() {
+        val calc = DDayCalculator(FakeLunar)
+        // 연도 칸에 남은 값은 쓰지 않는다.
+        val e = input(y = "").copy(yearUnknown = true).save()
+        assertEquals(e, input(y = "1990").copy(yearUnknown = true).save())
+        assertTrue(e.birthYearUnknown)
+        assertEquals(LocalDate(2026, 5, 1), e.baseDate)
+        assertEquals(LocalDate(2027, 5, 1), calc.nextOccurrence(e, today))
+        assertEquals(null, calc.birthdayCount(e, LocalDate(2027, 5, 1)))
+
+        val lunar = input(lunar = true).copy(yearUnknown = true).save()
+        assertEquals(LunarDate(2026, 5, 1), lunar.lunarDate)
+        // 2월 29일은 올해 없으므로 가장 최근 윤년부터
+        assertEquals(LocalDate(2024, 2, 29), input(m = "2", d = "29").copy(yearUnknown = true).save().baseDate)
+        assertIs<FormResult.Error>(input(m = "2", d = "30").copy(yearUnknown = true).toEvent(0, FakeLunar, today))
+        assertIs<FormResult.Error>(input(m = "").copy(yearUnknown = true).toEvent(0, FakeLunar, today))
+    }
+
+    @Test
+    fun editingUnknownYearKeepsStartAndLeavesYearBlank() {
+        listOf(false, true).forEach { lunar ->
+            val e = input(lunar = lunar).copy(yearUnknown = true).save().toEntity().toDomain()
+            val restored = e.toBirthdayInput()
+            assertTrue(restored.yearUnknown)
+            assertEquals("", restored.form.year)
+            // 몇 년 뒤에 수정해도 시작 연도가 그대로라 지난 회차가 사라지지 않는다.
+            val later = assertIs<FormResult.Success>(restored.toEvent(3, FakeLunar, LocalDate(2030, 1, 1)))
+            assertEquals(e, later.event)
+            // 체크를 풀면 연도를 입력해야 한다.
+            assertIs<FormResult.Error>(restored.copy(yearUnknown = false).toEvent(3, FakeLunar, today))
+        }
+    }
+
+    @Test
+    fun oneTimeUnknownYearUsesUpcomingDate() {
+        val once = input(y = "").copy(yearly = false, yearUnknown = true)
+        val e = once.copy(form = once.form.copy(removalPolicy = RemovalPolicy.IMMEDIATELY)).save()
+        assertEquals(LocalDate(2027, 5, 1), e.baseDate)
+        assertEquals(RepeatType.NONE, e.repeat.type)
+        assertEquals(RemovalPolicy.IMMEDIATELY, e.removalPolicy)
+        assertEquals(false, e.birthYearUnknown) // 날짜가 정해졌으므로 수정 창에는 그 연도가 보인다.
+
+        assertEquals(LocalDate(2026, 12, 31), input(m = "12", d = "31").copy(yearly = false, yearUnknown = true).save().baseDate)
+        val lunar = input(lunar = true).copy(yearly = false, yearUnknown = true).save()
+        assertEquals(LocalDate(2027, 6, 1), lunar.baseDate)
+        assertEquals(LunarDate(2027, 5, 1), lunar.lunarDate)
+    }
+
+    @Test
+    fun hintShowsNextBirthdayNumberWhileTyping() {
+        assertEquals("다음 생일: 2027.05.01, 37번째 생일", input(name = "").dateHint(FakeLunar, today))
+        val typing = input(y = "19").dateHint(FakeLunar, today)
+        assertEquals("태어난 해를 입력하면 몇 번째 생일인지 표시합니다.", typing)
+        assertEquals("몇 번째 생일인지는 표시하지 않습니다.", input().copy(yearUnknown = true).dateHint(FakeLunar, today))
+    }
+
+    @Test
     fun titleShowsBirthdayIcon() {
         val state = ListState(today = today)
         assertEquals("${BIRTHDAY_TAG.icon} 엄마", titleWithIcon("엄마", state.tagOf(input().save())))

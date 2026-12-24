@@ -41,6 +41,12 @@ class EventMappingTest {
     }
 
     @Test
+    fun birthYearUnknownRoundTrips() {
+        val e = DDayEvent(id = 4, title = "엄마", baseDate = LocalDate(2026, 5, 1), tagId = -1, birthYearUnknown = true)
+        assertEquals(e, e.toEntity().toDomain())
+    }
+
+    @Test
     fun repeatRuleRoundTrips() {
         val e = DDayEvent(
             id = 9, title = "회의", baseDate = LocalDate(2026, 1, 1),
