@@ -10,10 +10,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.wandoo.dday.data.EventRepository
 import com.wandoo.dday.data.SettingsStore
 import com.wandoo.dday.data.TagRepository
+import com.wandoo.dday.domain.BIRTHDAY_TAG
 import com.wandoo.dday.domain.DDayCalculator
 import com.wandoo.dday.domain.DDayEvent
 import com.wandoo.dday.domain.LunarConverter
 import com.wandoo.dday.domain.Tag
+import com.wandoo.dday.domain.isBirthday
+import com.wandoo.dday.ui.BirthdayEditDialog
 import com.wandoo.dday.ui.DDayTheme
 import com.wandoo.dday.ui.DeleteConfirmDialog
 import com.wandoo.dday.ui.EventEditDialog
@@ -22,12 +25,16 @@ import com.wandoo.dday.ui.EventListViewModel
 import com.wandoo.dday.ui.PalettePickerDialog
 import com.wandoo.dday.ui.TagEditDialog
 import com.wandoo.dday.ui.TagListDialog
+import com.wandoo.dday.ui.newBirthdayInput
 import com.wandoo.dday.ui.newFormInput
+import com.wandoo.dday.ui.toBirthdayInput
 import com.wandoo.dday.ui.toFormInput
 
 /** 열려 있는 창. null이면 창이 닫힌 상태. */
 private sealed interface DialogState {
     data object Add : DialogState
+    data object AddBirthday : DialogState
+    /** 일정 또는 생일 수정. 생일이면 생일 창을 연다. */
     data class Edit(val event: DDayEvent) : DialogState
     data class Delete(val event: DDayEvent) : DialogState
     data object Palette : DialogState
@@ -56,6 +63,7 @@ fun App(
             state = state,
             appVersion = appVersion,
             onAddClick = { dialog = DialogState.Add },
+            onAddBirthdayClick = { dialog = DialogState.AddBirthday },
             onEditClick = { dialog = DialogState.Edit(it) },
             onDeleteClick = { dialog = DialogState.Delete(it) },
             onPaletteClick = { dialog = DialogState.Palette },
@@ -69,23 +77,42 @@ fun App(
             null -> Unit
             DialogState.Add -> EventEditDialog(
                 editing = null,
-                // 태그로 걸러 보는 중이면 새 일정에 그 태그를 미리 골라 둔다.
-                initial = newFormInput(state.today).copy(tagId = state.filterTag?.id),
+                // 태그로 걸러 보는 중이면 새 일정에 그 태그를 미리 골라 둔다. 생일 태그는 생일에만 붙으므로 제외.
+                initial = newFormInput(state.today).copy(tagId = state.filterTag?.id?.takeIf { it != BIRTHDAY_TAG.id }),
                 today = state.today,
                 converter = lunarConverter,
                 tags = state.tags,
                 onSave = { viewModel.add(it); dialog = null },
                 onDismiss = { dialog = null },
             )
-            is DialogState.Edit -> EventEditDialog(
-                editing = d.event,
-                initial = d.event.toFormInput(),
+            DialogState.AddBirthday -> BirthdayEditDialog(
+                editing = null,
+                initial = newBirthdayInput(state.today),
                 today = state.today,
                 converter = lunarConverter,
-                tags = state.tags,
-                onSave = { viewModel.update(it); dialog = null },
+                onSave = { viewModel.add(it); dialog = null },
                 onDismiss = { dialog = null },
             )
+            is DialogState.Edit -> if (d.event.isBirthday) {
+                BirthdayEditDialog(
+                    editing = d.event,
+                    initial = d.event.toBirthdayInput(),
+                    today = state.today,
+                    converter = lunarConverter,
+                    onSave = { viewModel.update(it); dialog = null },
+                    onDismiss = { dialog = null },
+                )
+            } else {
+                EventEditDialog(
+                    editing = d.event,
+                    initial = d.event.toFormInput(),
+                    today = state.today,
+                    converter = lunarConverter,
+                    tags = state.tags,
+                    onSave = { viewModel.update(it); dialog = null },
+                    onDismiss = { dialog = null },
+                )
+            }
             is DialogState.Delete -> DeleteConfirmDialog(
                 event = d.event,
                 onConfirm = { viewModel.delete(d.event.id); dialog = null },

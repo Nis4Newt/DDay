@@ -42,6 +42,7 @@ import com.wandoo.dday.R
 import com.wandoo.dday.domain.DDayCalculator
 import com.wandoo.dday.domain.DDayEvent
 import com.wandoo.dday.domain.Tag
+import com.wandoo.dday.domain.findTag
 import com.wandoo.dday.ui.EventRow
 import com.wandoo.dday.ui.ThemePalette
 import com.wandoo.dday.ui.widgetColors
@@ -86,12 +87,11 @@ class DDayWidget : GlanceAppWidget() {
     private fun upcomingRows(events: List<DDayEvent>, tags: List<Tag>, calculator: DDayCalculator): List<WidgetRowData> {
         val today = Clock.System.todayIn(TimeZone.currentSystemDefault())
         val alive = events.filterNot { calculator.shouldRemove(it, today) }
-        val tagsById = tags.associateBy { it.id }
         // 위젯은 처음 위치를 정할 수 없으므로(항상 맨 위에서 시작), 지난 일정은 빼고 가까운 일정부터 보여 준다.
         // 태그 필터는 앱 목록에만 적용하고, 위젯은 모든 일정을 보여 준다.
         // 일정마다 가장 가까운 날짜 하나만(반복 일정도 다음 회차 하나, #20). MAX_ROWS는 일정이 아주 많을 때의 안전장치.
         return nearestEventRows(alive, today, calculator, MAX_ROWS).map { row ->
-            WidgetRowData(row, titleWithIcon(row.event.title, row.event.tagId?.let { tagsById[it] }))
+            WidgetRowData(row, titleWithIcon(row.event.title, tags.findTag(row.event.tagId)))
         }
     }
 

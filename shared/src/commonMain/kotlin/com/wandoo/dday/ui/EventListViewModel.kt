@@ -7,6 +7,7 @@ import com.wandoo.dday.data.TagRepository
 import com.wandoo.dday.domain.DDayCalculator
 import com.wandoo.dday.domain.DDayEvent
 import com.wandoo.dday.domain.Tag
+import com.wandoo.dday.domain.findTag
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,15 +41,13 @@ data class ListState(
     val atHome: Boolean = true,
     /** 처음 열 때(그리고 홈 버튼) 포커스할 줄: 오늘 이후 가장 가까운 일정. 모두 과거면 마지막 줄. [atHome]일 때만 뜻이 있다. */
     val initialFocusIndex: Int = 0,
-    /** 전체 태그(만든 순서). */
+    /** 사용자가 만든 태그(만든 순서). 내장 생일 태그는 들어 있지 않다. */
     val tags: List<Tag> = emptyList(),
     /** 지금 걸러 보고 있는 태그. null이면 전체. */
     val filterTag: Tag? = null,
 ) {
-    private val tagsById: Map<Long, Tag> by lazy { tags.associateBy { it.id } }
-
-    /** 일정에 붙은 태그. 없거나 지워진 태그면 null. */
-    fun tagOf(event: DDayEvent): Tag? = event.tagId?.let { tagsById[it] }
+    /** 일정에 붙은 태그(생일이면 내장 생일 태그). 없거나 지워진 태그면 null. */
+    fun tagOf(event: DDayEvent): Tag? = tags.findTag(event.tagId)
 }
 
 /** [tagId] 태그가 붙은 일정만 남긴다. null이면 그대로. */
@@ -143,7 +142,7 @@ class EventListViewModel(
         expired.forEach { delete(it.id) }
 
         // 걸러 보던 태그가 지워졌으면 전체로 본다.
-        val filterTag = filterId?.let { id -> tags.firstOrNull { it.id == id } }
+        val filterTag = tags.findTag(filterId)
         val shown = filterByTag(alive, filterTag?.id)
         shownEvents = shown
         // 스크롤로 옮겨 간 구간에는 오늘이 없을 수 있다(줄을 버렸으므로). 홈 버튼은 goHome으로 처음 구간을 다시 만든다.

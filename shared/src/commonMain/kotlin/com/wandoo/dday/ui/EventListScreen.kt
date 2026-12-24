@@ -27,6 +27,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -45,11 +46,14 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.wandoo.dday.domain.BIRTHDAY_TAG
 import com.wandoo.dday.domain.CalendarType
 import com.wandoo.dday.domain.DDayCalculator
 import com.wandoo.dday.domain.DDayEvent
@@ -64,6 +68,7 @@ fun EventListScreen(
     state: ListState,
     appVersion: String,
     onAddClick: () -> Unit,
+    onAddBirthdayClick: () -> Unit,
     onEditClick: (DDayEvent) -> Unit,
     onDeleteClick: (DDayEvent) -> Unit,
     onPaletteClick: () -> Unit,
@@ -102,14 +107,25 @@ fun EventListScreen(
             }
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = onAddClick) { Text("+", fontSize = 28.sp) }
+            // 위: 생일 추가(작은 버튼), 아래: 일정 추가
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SmallFloatingActionButton(
+                    onClick = onAddBirthdayClick,
+                    modifier = Modifier.semantics { contentDescription = "생일 추가" },
+                ) { Text(BIRTHDAY_TAG.icon, fontSize = 20.sp) }
+                FloatingActionButton(
+                    onClick = onAddClick,
+                    modifier = Modifier.semantics { contentDescription = "일정 추가" },
+                ) { Text("+", fontSize = 28.sp) }
+            }
         },
     ) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             if (state.loaded && state.rows.isEmpty()) {
                 Text(
                     if (state.filterTag != null) "이 태그의 일정이 없습니다."
-                    else "일정이 없습니다.\n오른쪽 아래 + 버튼으로 추가하세요.",
+                    else "일정이 없습니다.\n오른쪽 아래 버튼으로 추가하세요.\n+ 일정   ${BIRTHDAY_TAG.label()}",
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.align(Alignment.Center),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
