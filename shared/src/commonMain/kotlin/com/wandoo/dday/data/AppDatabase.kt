@@ -10,12 +10,14 @@ import kotlinx.coroutines.Dispatchers
 
 @Database(
     entities = [EventEntity::class, TagEntity::class],
-    version = 4,
+    version = 5,
     autoMigrations = [
         // 2 → 3: 태그 테이블과 events.tagId 칸 추가(기존 일정은 태그 없음)
         AutoMigration(from = 2, to = 3),
         // 3 → 4: events.birthYearUnknown 칸 추가(기존 일정은 모두 "연도를 앎")
         AutoMigration(from = 3, to = 4),
+        // 4 → 5: events.birthEpochDay 칸 추가(기존 일정은 비어 있음)
+        AutoMigration(from = 4, to = 5),
     ],
 )
 @ConstructedBy(AppDatabaseConstructor::class)

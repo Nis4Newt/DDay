@@ -46,6 +46,7 @@ internal fun DDayEvent.toEntity() = EventEntity(
     repeatDisplay = repeatDisplay.name,
     tagId = tagId,
     birthYearUnknown = birthYearUnknown,
+    birthEpochDay = birthDate?.toEpochDays()?.toLong(),
 )
 
 internal fun EventEntity.toDomain(): DDayEvent {
@@ -72,5 +73,6 @@ internal fun EventEntity.toDomain(): DDayEvent {
         repeatDisplay = RepeatDisplay.valueOf(repeatDisplay),
         tagId = tagId,
         birthYearUnknown = birthYearUnknown,
+        birthDate = birthEpochDay?.let { LocalDate.fromEpochDays(it.toInt()) },
     )
 }

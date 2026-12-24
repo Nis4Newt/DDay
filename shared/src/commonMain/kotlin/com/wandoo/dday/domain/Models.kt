@@ -91,8 +91,13 @@ data class DDayEvent(
     val repeatDisplay: RepeatDisplay = RepeatDisplay.NEAREST_ONLY,
     /** 붙인 태그([Tag.id]). 없으면 null. */
     val tagId: Long? = null,
-    /** 태어난 해를 모르는 매년 반복 생일. true면 [baseDate]의 연도는 임의로 정한 시작 연도라 몇 번째 생일인지 세지 않는다. */
+    /** 태어난 해를 모르는 생일. true면 [birthDate] 또는 [baseDate]의 연도는 임의로 정한 시작 연도라 몇 번째 생일인지 세지 않는다. */
     val birthYearUnknown: Boolean = false,
+    /**
+     * 반복 없는 생일에서 입력한 태어난 날짜(양력). 이때 [baseDate]는 저장할 때 가장 가까웠던 생일이다.
+     * 매년 반복 생일은 [baseDate]가 곧 태어난 날짜라 null. (#27)
+     */
+    val birthDate: LocalDate? = null,
 )
 
 /** 일정 분류. [icon]은 이모지 한 개(없으면 빈 문자열). */
