@@ -17,12 +17,12 @@
 | `title`, `memo` | 제목, 메모 |
 | `calendarType` | 양력(`SOLAR`) / 음력(`LUNAR`) |
 | `baseEpochDay` | 반복 없음이면 그 날짜, 반복이면 시작일 (항상 양력, 1970-01-01부터의 일수) |
-| `lunarYear`, `lunarMonth`, `lunarDay`, `lunarIsLeap` | 반복 없는 음력 일정의 원래 음력 날짜 |
+| `lunarYear`, `lunarMonth`, `lunarDay`, `lunarIsLeap` | 입력한 음력 날짜 (반복 없는 음력 일정, 음력 생일) |
 | `removalPolicy` | 완료 후 제거: `IMMEDIATELY` / `AFTER_WEEK` / `AFTER_MONTH` / `NEVER` |
 | `repeatType` | 반복 종류 ([날짜와 반복 규칙](04-date-rules.md)) |
 | `repeatInterval`, `repeatMonth`, `repeatDay`, `repeatNth`, `repeatWeekday`, `repeatIsLeap` | 반복 규칙 값. 반복 종류에 따라 필요한 것만 씀 |
 | `repeatDisplay` | 목록 표기: `ALL`(매번 표기) / `NEAREST_ONLY`(근접 일정만) |
-| `tagId` | 붙인 태그의 `id`. 없으면 비어 있음 (DB 버전 3에서 추가) |
+| `tagId` | 붙인 태그의 `id`. 없으면 비어 있음 (DB 버전 3에서 추가). 생일은 내장 생일 태그의 `-1` |
 
 태그 하나 = 테이블 `tags`의 한 줄 (DB 버전 3에서 추가, [태그](10-tags.md)).
 
@@ -32,6 +32,7 @@
 | `name` | 태그 이름 (1~10자, 겹치지 않음) |
 | `icon` | 이모지 한 개. 없으면 빈 문자열 |
 
+- 내장 생일 태그(`id` = -1)는 이 테이블에 없고 코드(`BIRTHDAY_TAG`)에만 있습니다. 생일인지는 `tagId`가 -1인지로 구분하므로 DB 구조는 버전 3 그대로입니다. 출시 후 이 번호를 바꾸면 안 됩니다. (#25)
 - 태그를 지우면 그 태그를 쓰던 일정의 `tagId`를 비운 뒤 태그를 지웁니다.
 - 색상 팔레트 같은 설정은 DB가 아니라 설정 파일(`SharedPreferences`)에 저장합니다. ([색상 팔레트](09-color-palette.md#저장))
 
