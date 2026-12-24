@@ -44,6 +44,8 @@ class EventMappingTest {
     fun birthYearUnknownRoundTrips() {
         val e = DDayEvent(id = 4, title = "엄마", baseDate = LocalDate(2026, 5, 1), tagId = -1, birthYearUnknown = true)
         assertEquals(e, e.toEntity().toDomain())
+        val once = e.copy(birthYearUnknown = false, birthDate = LocalDate(1960, 5, 1)) // 1970년 이전(음수 epoch day)
+        assertEquals(once, once.toEntity().toDomain())
     }
 
     @Test

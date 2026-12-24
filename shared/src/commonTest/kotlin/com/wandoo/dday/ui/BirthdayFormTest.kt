@@ -74,22 +74,46 @@ class BirthdayFormTest {
     }
 
     @Test
-    fun oneTimeBirthdayHasNoRepeatAndKeepsRemovalPolicy() {
-        val once = input(y = "2027").copy(yearly = false)
-        val e = once.copy(form = once.form.copy(removalPolicy = RemovalPolicy.AFTER_WEEK)).save()
+    fun noRepeatUsesNearestUpcomingBirthday() {
+        val calc = DDayCalculator(FakeLunar)
+        val once = input().copy(yearly = false)
+        // 제거 시점은 쓰지 않는다.
+        val e = once.copy(form = once.form.copy(removalPolicy = RemovalPolicy.IMMEDIATELY)).save()
         assertTrue(e.isBirthday)
         assertEquals(RepeatType.NONE, e.repeat.type)
-        assertEquals(RemovalPolicy.AFTER_WEEK, e.removalPolicy)
-        // 일회성으로 고른 제거 시점은 매년 반복으로 바꾸면 쓰지 않는다(지난 날짜라도 저장된다).
-        val yearly = input().let { it.copy(form = it.form.copy(removalPolicy = RemovalPolicy.IMMEDIATELY)) }
-        assertEquals(RemovalPolicy.NEVER, yearly.save().removalPolicy)
-        assertIs<FormResult.Error>(yearly.copy(yearly = false).toEvent(0, FakeLunar, today))
+        assertEquals(RemovalPolicy.NEVER, e.removalPolicy)
+        assertEquals(LocalDate(2027, 5, 1), e.baseDate)
+        assertEquals(LocalDate(1990, 5, 1), e.birthDate)
+        assertEquals(37, calc.birthdayCount(e, e.baseDate))
+        // 오늘이 생일이면 오늘, 올해 아직 안 지났으면 올해
+        assertEquals(today, input(m = "12", d = "24").copy(yearly = false).save().baseDate)
+        assertEquals(LocalDate(2026, 12, 31), input(m = "12", d = "31").copy(yearly = false).save().baseDate)
+        // 2월 29일생은 없는 해에 2월 28일. 태어난 날짜는 그대로 남는다.
+        val leap = input(y = "2000", m = "2", d = "29").copy(yearly = false).save()
+        assertEquals(LocalDate(2027, 2, 28), leap.baseDate)
+        assertEquals("29", leap.toBirthdayInput().form.day)
+
+        val lunar = input(lunar = true).copy(yearly = false).save()
+        assertEquals(LocalDate(2027, 6, 1), lunar.baseDate)
+        assertEquals(LunarDate(1990, 5, 1), lunar.lunarDate)
+        assertEquals(37, calc.birthdayCount(lunar, lunar.baseDate))
+    }
+
+    @Test
+    fun oldOneTimeBirthdayOpensAsUnknownYear() {
+        // v1.0.30 이전: 2028년은 태어난 해가 아니라 표시할 해였고 birthDate가 없었다.
+        val old = input().copy(yearly = false).save().copy(baseDate = LocalDate(2028, 5, 1), birthDate = null)
+        assertEquals(null, DDayCalculator(FakeLunar).birthdayCount(old, old.baseDate))
+        val restored = old.toBirthdayInput()
+        assertTrue(restored.yearUnknown)
+        assertEquals(listOf("", "5", "1"), listOf(restored.form.year, restored.form.month, restored.form.day))
+        assertEquals(LocalDate(2027, 5, 1), restored.save().baseDate)
     }
 
     @Test
     fun editRestoresWhatWasEnteredAfterStorage() {
         val all = input(lunar = true).let { it.copy(form = it.form.copy(memo = "선물", repeatDisplay = RepeatDisplay.ALL)) }
-        listOf(input(), all, input(y = "2027").copy(yearly = false), input(y = "2027", lunar = true).copy(yearly = false)).forEach {
+        listOf(input(), all, input().copy(yearly = false), input(lunar = true).copy(yearly = false)).forEach {
             val e = it.save().toEntity().toDomain() // DB에 저장했다가 읽은 상태
             val restored = e.toBirthdayInput()
             assertEquals(it.yearly, restored.yearly)
@@ -122,8 +146,7 @@ class BirthdayFormTest {
         assertEquals(LocalDate(1991, 1, 1), lunar.baseDate)
         assertEquals(0, calc.birthdayCount(lunar, lunar.baseDate))
         assertEquals(36, calc.birthdayCount(lunar, LocalDate(2027, 1, 1)))
-        // 일회성과 일반 일정은 세지 않는다.
-        assertEquals(null, calc.birthdayCount(input(y = "2027").copy(yearly = false).save(), LocalDate(2027, 5, 1)))
+        // 일반 일정은 세지 않는다.
         assertEquals(null, calc.birthdayCount(solar.copy(tagId = null), LocalDate(2027, 5, 1)))
     }
 
@@ -162,18 +185,17 @@ class BirthdayFormTest {
     }
 
     @Test
-    fun oneTimeUnknownYearUsesUpcomingDate() {
-        val once = input(y = "").copy(yearly = false, yearUnknown = true)
-        val e = once.copy(form = once.form.copy(removalPolicy = RemovalPolicy.IMMEDIATELY)).save()
+    fun noRepeatUnknownYearUsesUpcomingDateWithoutCount() {
+        val e = input(y = "").copy(yearly = false, yearUnknown = true).save()
         assertEquals(LocalDate(2027, 5, 1), e.baseDate)
-        assertEquals(RepeatType.NONE, e.repeat.type)
-        assertEquals(RemovalPolicy.IMMEDIATELY, e.removalPolicy)
-        assertEquals(false, e.birthYearUnknown) // 날짜가 정해졌으므로 수정 창에는 그 연도가 보인다.
+        assertEquals(null, DDayCalculator(FakeLunar).birthdayCount(e, e.baseDate))
+        val restored = e.toEntity().toDomain().toBirthdayInput()
+        assertTrue(restored.yearUnknown)
+        assertEquals("", restored.form.year)
+        assertEquals(e, restored.save())
 
-        assertEquals(LocalDate(2026, 12, 31), input(m = "12", d = "31").copy(yearly = false, yearUnknown = true).save().baseDate)
         val lunar = input(lunar = true).copy(yearly = false, yearUnknown = true).save()
         assertEquals(LocalDate(2027, 6, 1), lunar.baseDate)
-        assertEquals(LunarDate(2027, 5, 1), lunar.lunarDate)
     }
 
     @Test
@@ -181,7 +203,9 @@ class BirthdayFormTest {
         assertEquals("다음 생일: 2027.05.01, 37번째 생일", input(name = "").dateHint(FakeLunar, today))
         val typing = input(y = "19").dateHint(FakeLunar, today)
         assertEquals("태어난 해를 입력하면 몇 번째 생일인지 표시합니다.", typing)
-        assertEquals("몇 번째 생일인지는 표시하지 않습니다.", input().copy(yearUnknown = true).dateHint(FakeLunar, today))
+        assertEquals("다음 생일: 2027.05.01, 37번째 생일", input().copy(yearly = false).dateHint(FakeLunar, today))
+        assertEquals("다음 생일: 2027.05.01", input().copy(yearUnknown = true).dateHint(FakeLunar, today))
+        assertEquals("몇 번째 생일인지는 표시하지 않습니다.", input(m = "").copy(yearUnknown = true).dateHint(FakeLunar, today))
     }
 
     @Test
