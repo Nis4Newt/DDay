@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.wandoo.dday.domain.BIRTHDAY_TAG
 import com.wandoo.dday.domain.Tag
 
 /** 태그 아이콘으로 고를 수 있는 이모지. 글자라서 위젯에서도 그대로 보인다. */
@@ -41,13 +42,17 @@ const val TAG_MAX = 10
 /** 태그를 더 만들 수 있는지. */
 fun canAddTag(currentCount: Int): Boolean = currentCount < TAG_MAX
 
-/** 태그 이름 검사. 문제가 있으면 보여줄 메시지, 괜찮으면 null. [editingId]는 수정 중인 태그(자기 이름은 중복 아님). */
+/**
+ * 태그 이름 검사. 문제가 있으면 보여줄 메시지, 괜찮으면 null. [editingId]는 수정 중인 태그(자기 이름은 중복 아님).
+ * 내장 생일 태그와 같은 이름도 막는다. 예전에 "생일"로 만든 태그는 이름을 그대로 둔 채 아이콘을 바꿀 수 있다.
+ */
 fun validateTagName(name: String, existing: List<Tag>, editingId: Long?): String? {
     val trimmed = name.trim()
     return when {
         trimmed.isEmpty() -> "태그 이름을 입력하세요."
         trimmed.length > TAG_NAME_MAX -> "태그 이름은 ${TAG_NAME_MAX}자까지 입력할 수 있습니다."
-        existing.any { it.id != editingId && it.name == trimmed } -> "이미 있는 태그 이름입니다."
+        existing.any { it.id == editingId && it.name == trimmed } -> null
+        (existing + BIRTHDAY_TAG).any { it.name == trimmed } -> "이미 있는 태그 이름입니다."
         else -> null
     }
 }
@@ -73,9 +78,11 @@ fun TagListDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 FilterRow("전체 일정", filterTagId == null, onClick = { onFilter(null) })
+                // 내장 생일 태그: 거르기만 할 수 있고 수정/삭제는 없다.
+                FilterRow(BIRTHDAY_TAG.label(), filterTagId == BIRTHDAY_TAG.id, onClick = { onFilter(BIRTHDAY_TAG.id) })
                 if (tags.isEmpty()) {
                     Text(
-                        "아직 태그가 없습니다. \"새 태그\"로 만들어 보세요.",
+                        "아직 만든 태그가 없습니다. \"새 태그\"로 만들어 보세요.",
                         modifier = Modifier.padding(top = 8.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

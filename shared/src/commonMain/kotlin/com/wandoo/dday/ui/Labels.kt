@@ -26,6 +26,9 @@ fun RepeatDisplay.label() = when (this) {
     RepeatDisplay.NEAREST_ONLY -> "근접 일정만 표시"
 }
 
+/** 몇 번째 생일인지. 0은 태어난 날. */
+fun birthdayCountLabel(count: Int): String = if (count == 0) "태어난 날" else "${count}번째 생일"
+
 /** 반복 규칙을 한 줄로 설명한다. 예: "매달 두 번째 화요일". 반복이 없으면 null. */
 fun RepeatRule.describe(): String? = when (type) {
     RepeatType.NONE -> null

@@ -149,6 +149,16 @@ class EventFormTest {
     }
 
     @Test
+    fun onlySavedLunarEventsUseLunarFields() {
+        // #25: 새 일반 일정에는 음력이 없고, 예전에 음력으로 저장한 일정만 음력 칸을 보인다.
+        assertEquals(false, newFormInput(LocalDate(2026, 12, 24)).usesLunar)
+        fun saved(i: FormInput) = (i.toEvent(1, FakeLunar) as FormResult.Success).event.toFormInput()
+        assertEquals(true, saved(input().copy(calendarType = CalendarType.LUNAR)).usesLunar)
+        assertEquals(true, saved(input().copy(repeatType = RepeatType.LUNAR_YEARLY)).usesLunar)
+        assertEquals(false, saved(input().copy(repeatType = RepeatType.YEARLY)).usesLunar)
+    }
+
+    @Test
     fun typedDateReadsValidDateOnly() {
         assertEquals(LocalDate(2026, 5, 1), input().typedDate())
         assertEquals(null, input(d = "31", m = "2").typedDate())

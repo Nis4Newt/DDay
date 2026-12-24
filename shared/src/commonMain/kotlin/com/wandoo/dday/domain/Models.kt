@@ -77,7 +77,7 @@ data class LunarDate(
  * 일정 하나.
  *
  * [baseDate]는 항상 양력이다. 반복 없는 일정이면 그 날짜, 반복 일정이면 반복 시작일이다.
- * 반복 없는 음력 일정은 원래 음력 날짜를 [lunarDate]에 함께 보관한다.
+ * 반복 없는 음력 일정과 음력 생일(매년 반복 포함)은 입력한 음력 날짜를 [lunarDate]에 함께 보관한다.
  */
 data class DDayEvent(
     val id: Long = 0,
@@ -91,6 +91,8 @@ data class DDayEvent(
     val repeatDisplay: RepeatDisplay = RepeatDisplay.NEAREST_ONLY,
     /** 붙인 태그([Tag.id]). 없으면 null. */
     val tagId: Long? = null,
+    /** 태어난 해를 모르는 매년 반복 생일. true면 [baseDate]의 연도는 임의로 정한 시작 연도라 몇 번째 생일인지 세지 않는다. */
+    val birthYearUnknown: Boolean = false,
 )
 
 /** 일정 분류. [icon]은 이모지 한 개(없으면 빈 문자열). */
@@ -99,3 +101,19 @@ data class Tag(
     val name: String,
     val icon: String = "",
 )
+
+/**
+ * 생일 일정에 고정으로 붙는 내장 태그. tags 테이블에는 없고(수정/삭제/개수 제한 대상이 아님), 일정의 tagId로만 저장된다.
+ * DB가 매기는 id는 1부터라 겹치지 않는다. 출시 후 id를 바꾸지 말 것(저장된 생일을 알아보지 못하게 된다).
+ */
+val BIRTHDAY_TAG = Tag(id = -1, name = "생일", icon = "🎂")
+
+/** 생일 버튼으로 만든 일정인지. 수정할 때 생일 창을 연다. */
+val DDayEvent.isBirthday: Boolean get() = tagId == BIRTHDAY_TAG.id
+
+/** [id] 태그를 찾는다(내장 생일 태그 포함). 없거나 지워진 태그면 null. */
+fun List<Tag>.findTag(id: Long?): Tag? = when (id) {
+    null -> null
+    BIRTHDAY_TAG.id -> BIRTHDAY_TAG
+    else -> firstOrNull { it.id == id }
+}

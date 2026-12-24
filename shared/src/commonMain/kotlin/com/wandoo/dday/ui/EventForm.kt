@@ -140,6 +140,10 @@ fun FormInput.switchCalendar(to: CalendarType, today: LocalDate, converter: Luna
     }
 }
 
+/** 음력을 쓰는 입력인지. 일반 일정은 음력을 새로 고를 수 없고, 예전에 음력으로 저장한 일정을 수정할 때만 음력 칸을 보인다. (#25) */
+val FormInput.usesLunar: Boolean
+    get() = repeatType == RepeatType.LUNAR_YEARLY || calendarType == CalendarType.LUNAR
+
 /** 날짜 칸이 양력인지(반복 없는 양력 일정, 또는 반복 일정의 시작일). 양력일 때만 달력 버튼을 보인다. */
 val FormInput.usesSolarDate: Boolean
     get() = repeatType != RepeatType.NONE || calendarType == CalendarType.SOLAR

@@ -1,5 +1,6 @@
 package com.wandoo.dday.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -33,4 +34,6 @@ data class EventEntity(
     val repeatDisplay: String,
     /** 붙인 태그(tags.id). 없으면 null. DB 버전 3에서 추가. */
     val tagId: Long? = null,
+    /** 태어난 해를 모르는 생일인지. DB 버전 4에서 추가. */
+    @ColumnInfo(defaultValue = "0") val birthYearUnknown: Boolean = false,
 )

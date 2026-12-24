@@ -12,8 +12,15 @@ import kotlinx.datetime.plus
 /**
  * 목록에 표시되는 한 줄. 반복 일정은 한 일정이 여러 줄이 될 수 있다.
  * [actualLunar]: 음력 매년 반복에서, 이 회차가 실제로 쓴 음력 날짜가 규칙과 다를 때(윤달 없음 → 평달, 30일 없음 → 29일)만 채운다.
+ * [birthdayCount]: 매년 반복 생일에서 이 회차가 몇 번째 생일인지(태어난 날은 0). 태어난 해를 모르거나 생일이 아니면 null.
  */
-data class EventRow(val event: DDayEvent, val date: LocalDate, val days: Int, val actualLunar: LunarDate? = null) {
+data class EventRow(
+    val event: DDayEvent,
+    val date: LocalDate,
+    val days: Int,
+    val actualLunar: LunarDate? = null,
+    val birthdayCount: Int? = null,
+) {
     /** 목록에서 줄을 구분하는 고유 키(같은 일정의 다른 회차도 구분된다). */
     val key: String get() = "${event.id}:${date.toEpochDays()}"
 }
@@ -82,7 +89,10 @@ fun nearestEventRows(events: List<DDayEvent>, today: LocalDate, calculator: DDay
         .take(maxRows)
 
 private fun row(e: DDayEvent, date: LocalDate, today: LocalDate, calculator: DDayCalculator) =
-    EventRow(e, date, DDayCalculator.daysBetween(today, date), actualLunarIfDifferent(e, date, calculator))
+    EventRow(
+        e, date, DDayCalculator.daysBetween(today, date),
+        actualLunarIfDifferent(e, date, calculator), calculator.birthdayCount(e, date),
+    )
 
 /** [from] 이후(포함) 모든 일정의 날짜 중 가까운 [count]개. */
 private fun nextDates(events: List<DDayEvent>, from: LocalDate, today: LocalDate, calculator: DDayCalculator, count: Int) =
