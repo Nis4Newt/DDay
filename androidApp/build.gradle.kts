@@ -34,8 +34,8 @@ android {
         applicationId = "com.wandoo.dday"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 30
-        versionName = "1.0.29"
+        versionCode = 32
+        versionName = "1.0.31"
     }
     packaging {
         resources {

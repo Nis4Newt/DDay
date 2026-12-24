@@ -36,4 +36,6 @@ data class EventEntity(
     val tagId: Long? = null,
     /** 태어난 해를 모르는 생일인지. DB 버전 4에서 추가. */
     @ColumnInfo(defaultValue = "0") val birthYearUnknown: Boolean = false,
+    /** 반복 없는 생일에서 입력한 태어난 날짜(양력). 그 밖에는 null. DB 버전 5에서 추가. */
+    val birthEpochDay: Long? = null,
 )

@@ -66,6 +66,8 @@ class DbMigrationTest {
             assertEquals(listOf(null, null), events.map { it.tagId })
             // 버전 4: 기존 일정은 모두 "연도를 앎"
             assertEquals(listOf(false, false), events.map { it.birthYearUnknown })
+            // 버전 5: 태어난 날짜 없음
+            assertEquals(listOf(null, null), events.map { it.birthDate })
             assertEquals(0, TagRepository(db.tagDao(), db.eventDao()).observeTags().first().size)
         } finally {
             db.close()

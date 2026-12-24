@@ -312,7 +312,7 @@ private fun EventItem(
                 Column(Modifier.weight(1f)) {
                     Text(row.date.format(), style = MaterialTheme.typography.bodySmall)
                     Text(title, style = MaterialTheme.typography.titleMedium) // 태그 아이콘 + 제목
-                    // 보조 설명: 반복 규칙(예: "매달 마지막 날") 또는 음력 일회성 일정의 음력 날짜
+                    // 보조 설명: 반복 규칙(예: "매달 마지막 날") 또는 반복 없는 음력 일정의 음력 날짜
                     val lunar = event.lunarDate
                     val sub = event.repeat.describe()
                         ?: if (event.calendarType == CalendarType.LUNAR && lunar != null) {

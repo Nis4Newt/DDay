@@ -12,11 +12,11 @@ import androidx.room.migration.Migration
  * 1. AppDatabase의 version을 1 올린다. 빌드하면 shared/schemas에 새 버전 JSON이 생긴다(커밋할 것).
  * 2. 변경 종류에 따라 하나를 고른다.
  *    - 칸 추가(기본값 필수), 테이블 추가: 자동 마이그레이션.
- *      @Database(..., autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 4, to = 5)])
- *      (2 → 3: 태그 테이블과 events.tagId 추가, 3 → 4: events.birthYearUnknown 추가)
+ *      @Database(..., autoMigrations = [AutoMigration(from = 2, to = 3), AutoMigration(from = 5, to = 6)])
+ *      (2 → 3: 태그 테이블과 events.tagId 추가, 3 → 4: events.birthYearUnknown, 4 → 5: events.birthEpochDay 추가)
  *    - 칸 이름 변경/삭제: 자동 마이그레이션 + AutoMigrationSpec에 @RenameColumn / @DeleteColumn.
  *    - 값 변환 등 그 밖의 경우: 아래 MANUAL_MIGRATIONS에 Migration을 추가한다. 예:
- *        object : Migration(4, 5) {
+ *        object : Migration(5, 6) {
  *            override fun migrate(connection: SQLiteConnection) {
  *                connection.execSQL("UPDATE events SET repeatType = 'NEW' WHERE repeatType = 'OLD'")
  *            }

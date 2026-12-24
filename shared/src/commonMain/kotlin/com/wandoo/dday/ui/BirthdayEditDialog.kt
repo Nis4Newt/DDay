@@ -25,7 +25,6 @@ import com.wandoo.dday.domain.BIRTHDAY_TAG
 import com.wandoo.dday.domain.CalendarType
 import com.wandoo.dday.domain.DDayEvent
 import com.wandoo.dday.domain.LunarConverter
-import com.wandoo.dday.domain.RemovalPolicy
 import com.wandoo.dday.domain.RepeatDisplay
 import kotlinx.datetime.LocalDate
 
@@ -105,10 +104,10 @@ fun BirthdayEditDialog(
                 Label("반복")
                 ChipRow {
                     Chip("매년 반복", input.yearly) { input = input.copy(yearly = true) }
-                    Chip("일회성", !input.yearly) { input = input.copy(yearly = false) }
+                    Chip("반복 없음", !input.yearly) { input = input.copy(yearly = false) }
                 }
-                SectionDivider()
                 if (input.yearly) {
+                    SectionDivider()
                     Label("목록 표시")
                     ChipRow {
                         Chip("매번 표시", form.repeatDisplay == RepeatDisplay.ALL) {
@@ -119,12 +118,11 @@ fun BirthdayEditDialog(
                         }
                     }
                 } else {
-                    Label("생일이 지난 후 제거")
-                    ChipRow {
-                        RemovalPolicy.entries.forEach { p ->
-                            Chip(p.label(), form.removalPolicy == p) { edit(form.copy(removalPolicy = p)) }
-                        }
-                    }
+                    Text(
+                        "가장 가까운 생일 하루만 표시합니다.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
 
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

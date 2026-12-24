@@ -6,7 +6,8 @@ import kotlinx.datetime.LocalDate
 
 /**
  * Android 기본 ICU의 [ChineseCalendar]를 쓰는 음력 변환기 (API 24+).
- * 한국 시간(KST) 정오 기준으로 계산한다.
+ * 한국 시간(KST) 정오 기준으로 계산하지만 달의 시작과 윤달은 중국 음력을 따른다. 그래서 한국 음력 표([KoreanLunarConverter])가
+ * 다루지 않는 날짜에만 쓴다. (#14)
  */
 class AndroidLunarConverter : LunarConverter {
 

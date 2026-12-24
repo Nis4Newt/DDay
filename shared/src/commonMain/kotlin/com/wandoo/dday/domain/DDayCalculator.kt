@@ -82,15 +82,17 @@ class DDayCalculator(private val lunar: LunarConverter) {
     }
 
     /**
-     * 매년 반복 생일의 [date] 회차가 몇 번째 생일인지(태어난 날은 0). 음력 생일은 음력 해로 센다.
-     * 생일이 아니거나, 일회성이거나, 태어난 해를 모르면 null.
+     * 생일의 [date] 회차가 몇 번째 생일인지(태어난 날은 0). 음력 생일은 음력 해로 센다.
+     * 생일이 아니거나, 태어난 해를 모르면 null.
      */
     fun birthdayCount(event: DDayEvent, date: LocalDate): Int? {
-        if (!event.isBirthday || !event.repeat.isRepeating || event.birthYearUnknown) return null
-        return if (event.repeat.type == RepeatType.LUNAR_YEARLY) {
+        if (!event.isBirthday || event.birthYearUnknown) return null
+        // 반복 없는 생일인데 태어난 날짜가 없으면 v1.0.30 이전에 표시할 해로 입력한 것이라 셀 수 없다.
+        val born = event.birthDate ?: event.baseDate.takeIf { event.repeat.isRepeating } ?: return null
+        return if (event.calendarType == CalendarType.LUNAR) {
             event.lunarDate?.let { lunar.toLunar(date).year - it.year }
         } else {
-            date.year - event.baseDate.year
+            date.year - born.year
         }
     }
 
