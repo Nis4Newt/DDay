@@ -22,7 +22,7 @@
 | 화면 | Compose Multiplatform + Material 3 | Android와 iOS에서 같은 화면 코드를 쓸 수 있음 |
 | 데이터 저장 | Room 2.8 (KMP 지원) + 내장 SQLite 드라이버 | Android 표준 DB 라이브러리, KMP에서도 동작 |
 | 날짜 계산 | kotlinx-datetime | 공용 코드에서 쓸 수 있는 날짜 라이브러리 |
-| 음력 변환 | Android 내장 `ChineseCalendar` | 외부 라이브러리 없이 윤달까지 지원 (Android 7.0, API 24 이상) |
+| 음력 변환 | 앱에 넣은 한국 음력 표 (1900~2100년) | 외부 라이브러리 없이 한국 음력과 윤달을 정확히 지원. 표 밖의 날짜만 Android 내장 `ChineseCalendar` (API 24 이상) |
 | 위젯 | Jetpack Glance 1.1 | Compose 방식으로 위젯을 만드는 Android 라이브러리 |
 | 개발 도구 | Android Studio | |
 
