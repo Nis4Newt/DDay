@@ -7,6 +7,7 @@ import com.wandoo.dday.data.SettingsStore
 import com.wandoo.dday.data.TagRepository
 import com.wandoo.dday.data.createAppDatabase
 import com.wandoo.dday.domain.AndroidLunarConverter
+import com.wandoo.dday.domain.KoreanLunarConverter
 import com.wandoo.dday.domain.LunarConverter
 
 /**
@@ -17,7 +18,7 @@ class AndroidAppContainer private constructor(context: Context) {
     private val database = createAppDatabase(context)
     val repository: EventRepository = EventRepository(database.eventDao())
     val tagRepository: TagRepository = TagRepository(database.tagDao(), database.eventDao())
-    val lunarConverter: LunarConverter = AndroidLunarConverter()
+    val lunarConverter: LunarConverter = KoreanLunarConverter(outside = AndroidLunarConverter())
     val settings: SettingsStore = AndroidSettingsStore(context)
 
     companion object {
