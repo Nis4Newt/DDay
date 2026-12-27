@@ -6,13 +6,13 @@
 
 | 항목 | 값 | 비고 |
 |---|---|---|
-| 패키지 이름 (applicationId) | `com.wandoo.dday` | Play에 올린 뒤에는 **절대 바꿀 수 없음**. 출시 전에 `com.nis4newt.dday`에서 변경 |
+| 패키지 이름 (applicationId) | `com.newt.dday` | Play에 올린 뒤에는 **절대 바꿀 수 없음**. 출시 전에 `com.nis4newt.dday` → `com.wandoo.dday` → `com.newt.dday`로 변경 (#31) |
 | 앱 이름 | DDay | |
 | Play 아이콘 | `store/play-icon-512.png` | |
 | 출시 기준 DB 버전 | 2 | [데이터 저장](07-data-storage.md) 참고 |
 | 최소 Android 버전 | 7.0 (API 24) | 표 밖 날짜의 음력 변환(`ChineseCalendar`)에 필요 |
 
-- 패키지 이름은 Play 스토어 주소(`play.google.com/store/apps/details?id=com.wandoo.dday`)에 그대로 보입니다.
+- 패키지 이름은 Play 스토어 주소(`play.google.com/store/apps/details?id=com.newt.dday`)에 그대로 보입니다.
 - Play에서 앱을 같은 개발자로 묶는 기준은 패키지 이름이 아니라 **개발자 계정**입니다.
 
 ## 서명 키
