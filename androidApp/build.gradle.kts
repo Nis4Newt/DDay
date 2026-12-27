@@ -23,7 +23,7 @@ dependencies {
 }
 
 android {
-    namespace = "com.wandoo.dday"
+    namespace = "com.newt.dday"
     compileSdk {
         version = release(libs.versions.android.compileSdk.get().toInt()) {
             minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
@@ -31,11 +31,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.wandoo.dday"
+        applicationId = "com.newt.dday"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 33
-        versionName = "1.0.32"
+        versionCode = 34
+        versionName = "1.0.33"
     }
     packaging {
         resources {

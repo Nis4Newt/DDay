@@ -6,13 +6,13 @@
 
 | 항목 | 값 | 비고 |
 |---|---|---|
-| 패키지 이름 (applicationId) | `com.wandoo.dday` | Play에 올린 뒤에는 **절대 바꿀 수 없음**. 출시 전에 `com.nis4newt.dday`에서 변경 |
+| 패키지 이름 (applicationId) | `com.newt.dday` | Play에 올린 뒤에는 **절대 바꿀 수 없음**. 출시 전에 `com.nis4newt.dday` → `com.wandoo.dday` → `com.newt.dday`로 변경 (#31) |
 | 앱 이름 | DDay | |
 | Play 아이콘 | `store/play-icon-512.png` | |
 | 출시 기준 DB 버전 | 2 | [데이터 저장](07-data-storage.md) 참고 |
 | 최소 Android 버전 | 7.0 (API 24) | 표 밖 날짜의 음력 변환(`ChineseCalendar`)에 필요 |
 
-- 패키지 이름은 Play 스토어 주소(`play.google.com/store/apps/details?id=com.wandoo.dday`)에 그대로 보입니다.
+- 패키지 이름은 Play 스토어 주소(`play.google.com/store/apps/details?id=com.newt.dday`)에 그대로 보입니다.
 - Play에서 앱을 같은 개발자로 묶는 기준은 패키지 이름이 아니라 **개발자 계정**입니다.
 
 ## 서명 키
@@ -53,8 +53,8 @@
 ## Play Console 작업
 
 - 개발자 계정 등록
-- 스토어 등록정보: 앱 설명, 스크린샷, 아이콘(512px), 그래픽 이미지
-- 개인정보처리방침: 데이터를 수집하지 않고 기기에만 저장한다는 내용
+- 스토어 등록정보: 앱 설명([초안](../store/listing-ko.md)), 스크린샷, 아이콘(512px), 그래픽 이미지
+- 개인정보처리방침: 데이터를 수집하지 않고 기기에만 저장한다는 내용 (공개할 주소 `https://nis4newt.github.io/dday/privacy/`, 원본은 블로그 저장소 `Nis4Newt.github.io`의 `_pages/dday-privacy.md`. 이메일과 시행일을 채운 뒤 공개해야 함)
 - 데이터 보안 양식: 수집/공유하는 데이터 없음
 - 콘텐츠 등급 설문
 - 테스트 트랙(내부/비공개 테스트)으로 먼저 올린 뒤 프로덕션 출시

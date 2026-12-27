@@ -16,12 +16,12 @@ room {
 
 compose.resources {
     // 공용 리소스(composeResources 폴더의 폰트)를 코드에서 부르는 Res 클래스의 패키지
-    packageOfResClass = "com.wandoo.dday.resources"
+    packageOfResClass = "com.newt.dday.resources"
 }
 
 kotlin {
     android {
-        namespace = "com.wandoo.dday.shared"
+        namespace = "com.newt.dday.shared"
         compileSdk {
             version = release(libs.versions.android.compileSdk.get().toInt()) {
                 minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
